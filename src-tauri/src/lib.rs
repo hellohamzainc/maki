@@ -105,7 +105,7 @@ fn confirm_external(app: &AppHandle, url: &Url) {
   let target = url.to_string();
   let opener = app.clone();
   #[cfg(target_os = "macos")]
-  app.dialog().message(format!("Open this link outside Natino?\n\n{target}"))
+  app.dialog().message(format!("Open this link outside Maki?\n\n{target}"))
     .title("External link")
     .buttons(tauri_plugin_dialog::MessageDialogButtons::OkCancelCustom("Open".into(), "Cancel".into()))
     .show(move |yes| {
@@ -233,7 +233,7 @@ fn forget_file(state: tauri::State<Allowed>, path: String) {
 #[tauri::command]
 fn save_file(state: tauri::State<Allowed>, path: String, text: String, expect: Option<(u64, u64)>) -> Result<(u64, u64), String> {
   let real = PathBuf::from(&path);
-  let reopen = "Open this file again in Natino to grant access.";
+  let reopen = "Open this file again in Maki to grant access.";
   let active = state.paths.lock().unwrap().contains(&real);
   #[cfg(target_os = "macos")]
   let _access = if active { None } else {
@@ -261,7 +261,7 @@ fn save_file(state: tauri::State<Allowed>, path: String, text: String, expect: O
 
 fn tray_menu(app: &AppHandle, recent: &[(String, String)]) -> tauri::Result<Menu<Wry>> {
   let mut menu = MenuBuilder::new(app)
-    .item(&MenuItemBuilder::with_id("open", "Open Natino").build(app)?)
+    .item(&MenuItemBuilder::with_id("open", "Open Maki").build(app)?)
     .item(&MenuItemBuilder::with_id("new", "New note").build(app)?)
     .item(&MenuItemBuilder::with_id("quick", "Quick note").build(app)?);
   if !recent.is_empty() {
@@ -274,7 +274,7 @@ fn tray_menu(app: &AppHandle, recent: &[(String, String)]) -> tauri::Result<Menu
       menu = menu.item(&MenuItemBuilder::with_id(format!("note:{id}"), t.replace('&', "&&")).build(app)?);
     }
   }
-  menu.separator().item(&MenuItemBuilder::with_id("quit", "Quit Natino").build(app)?).build()
+  menu.separator().item(&MenuItemBuilder::with_id("quit", "Quit Maki").build(app)?).build()
 }
 
 #[tauri::command]
@@ -301,7 +301,7 @@ async fn open_note_window(app: AppHandle, id: String) -> Result<(), String> {
   let nav = app.clone();
   let popup = app.clone();
   let win = WebviewWindowBuilder::new(&app, label, WebviewUrl::App("index.html".into()))
-    .title("Natino")
+    .title("Maki")
     .inner_size(760.0, 860.0)
     .min_inner_size(420.0, 360.0)
     .disable_drag_drop_handler()
@@ -468,7 +468,7 @@ pub fn run() {
       }
 
       let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("Natino")
+        .title("Maki")
         .inner_size(1280.0, 820.0)
         .min_inner_size(720.0, 480.0)
         .center()
@@ -518,7 +518,7 @@ pub fn run() {
 
       TrayIconBuilder::with_id("natino")
         .icon(app.default_window_icon().ok_or("No window icon")?.clone())
-        .tooltip("Natino")
+        .tooltip("Maki")
         .menu(&tray_menu(app.handle(), &[])?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {

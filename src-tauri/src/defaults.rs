@@ -79,10 +79,10 @@ pub fn set_default_apps(app: AppHandle) -> Result<(), String> {
   #[cfg(target_os = "macos")]
   {
     let me = &app.config().identifier;
-    let bundle = mac::bundle().ok_or("only the built Natino.app can be a default app, not the dev build")?;
+    let bundle = mac::bundle().ok_or("only the built Maki.app can be a default app, not the dev build")?;
     let status = mac::register(&bundle);
     if status != 0 {
-      return Err(format!("macOS would not register Natino.app (error {status})"));
+      return Err(format!("macOS would not register Maki.app (error {status})"));
     }
     for (ext, uti) in mac::TYPES {
       let status = mac::set(uti, me);
@@ -96,7 +96,7 @@ pub fn set_default_apps(app: AppHandle) -> Result<(), String> {
   {
     let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("defaults");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let files: Vec<_> = ["md", "txt"].iter().map(|ext| dir.join(format!("Natino.{ext}"))).collect();
+    let files: Vec<_> = ["md", "txt"].iter().map(|ext| dir.join(format!("Maki.{ext}"))).collect();
     for f in &files {
       std::fs::write(f, "").map_err(|e| e.to_string())?;
     }

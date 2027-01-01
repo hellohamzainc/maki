@@ -1,5 +1,5 @@
 // This is a projection of one folder, not a second all-notes mirror.
-// Only a Natino-created row can bind a file to a note. No title/body matching.
+// Only a Maki-created row can bind a file to a note. No title/body matching.
 import * as store from './store.js';
 import * as idb from './idb.js';
 import * as vault from './crypto.js';
@@ -84,7 +84,7 @@ export class ClaudeFolder {
   async save() { await this.db.write(this.state); }
 
   async enable(folder) {
-    if (this.state || !folder || folder !== store.folderOf(folder)) fail('Choose one Natino folder.');
+    if (this.state || !folder || folder !== store.folderOf(folder)) fail('Choose one Maki folder.');
     const epoch = this.epoch, owner = folderOwner();
     const id = await this.io('pick', '');
     if (this.epoch !== epoch || owner !== folderOwner() || (vault.isEnabled() && !vault.isUnlocked())) {
@@ -163,12 +163,12 @@ export class ClaudeFolder {
       if (disk !== null && disk !== r.base) {
         // An edit racing a move belongs to the original note, never to a new shared copy.
         if (!n || n.deleted) fail('A removed note also has file edits. Save those edits separately before retrying.');
-        const m = merge(r.base, n.body, disk, { mine: 'Natino', theirs: 'Claude folder', union: false });
+        const m = merge(r.base, n.body, disk, { mine: 'Maki', theirs: 'Claude folder', union: false });
         limit(m.text);
         if (m.text !== n.body) {
           store.emit('merging', { mine: store.plain(n), theirs: { ...store.plain(n), body: disk, updated: n.updated + 1 } });
           adopt(n, { body: m.text });
-          if (m.conflicts) this.notice('Both edits were kept. Review the conflict in Natino.');
+          if (m.conflicts) this.notice('Both edits were kept. Review the conflict in Maki.');
         }
       }
       const next = clean || !inside ? null : n.body;
@@ -183,7 +183,7 @@ export class ClaudeFolder {
         changed = true;
       } else if (r.base !== next) { r.base = next; changed = true; }
     }
-    if (missing && !clean) fail('A Markdown copy is missing. Restore the file and retry. No Natino notes were deleted.');
+    if (missing && !clean) fail('A Markdown copy is missing. Restore the file and retry. No Maki notes were deleted.');
     if (changed && await store.flush() === false) fail('Could not save local edits. Copies were left in place.');
     if (epoch !== this.epoch) return;
     if (changed) await this.save();
@@ -265,12 +265,12 @@ export function bindClaude(ui) {
   };
   el('enable').onclick = act(async () => {
     const folders = new Set([...store.folders().keys(), ...JSON.parse(localStorage.getItem('npplus.folders') || '[]')]);
-    if (!folders.size) return ui.toast('Create a folder in Natino first.');
+    if (!folders.size) return ui.toast('Create a folder in Maki first.');
     const folder = await ui.chooseFrom([...folders].sort().map(f => [f, f, 'folder']));
     if (!folder) return;
     if (!await ui.modal({
       title: 'Share only “' + folder + '”?',
-      note: (vault.isEnabled() ? 'Encryption is on. These copies are readable until Natino locks. ' : 'These copies are readable files. ')
+      note: (vault.isEnabled() ? 'Encryption is on. These copies are readable until Maki locks. ' : 'These copies are readable files. ')
         + 'Anyone with access to this Mac folder can read and edit them. Claude receives what it reads. Choose the empty folder at ' + ROOT + '.',
       ok: 'Choose folder',
     })) return;
@@ -283,7 +283,7 @@ export function bindClaude(ui) {
       await share.resume(true);
   });
   el('stop').onclick = act(async () => {
-    if (!await ui.modal({ title: 'Stop sharing with Claude?', note: 'Natino keeps your notes. You can decide whether to keep the readable files next.', ok: 'Stop sharing' })) return;
+    if (!await ui.modal({ title: 'Stop sharing with Claude?', note: 'Maki keeps your notes. You can decide whether to keep the readable files next.', ok: 'Stop sharing' })) return;
     share.revoke();
     const remove = share.state && await ui.modal({ title: 'Remove the Markdown copies?', note: 'Cancel keeps readable files on disk. Remove saves changes first and removes only tracked copies.', ok: 'Remove copies', danger: true });
     ui.commit();

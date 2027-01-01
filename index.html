@@ -6,12 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F0F0F0">
-<meta name="description" content="Natino is a local-first Markdown notes app that works offline, links notes together and syncs across your devices.">
-<meta property="og:title" content="Natino">
+<meta name="description" content="Maki is a local-first Markdown notes app that works offline, links notes together and syncs across your devices.">
+<meta property="og:title" content="Maki">
 <meta property="og:description" content="Local-first Markdown notes that work offline and sync across your devices.">
 <meta property="og:image" content="icons/icon.svg">
 <script src="js/theme.js"></script>
-<title>Natino</title>
+<title>Maki</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <script type="importmap">{"integrity":{"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js":"sha384-cB901C0jnWultb8ZAaei2mehR8EQfJQfMBokc5Z5dc56nSWK3DgeQCJsIkE7DJg8","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js":"sha384-nAwz6HvSTJ343VaB9sqZFItIinAPkFyiRV2sk7FSMgfcNPSltnISTMD7RQz8yEBf","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js":"sha384-D9sv3kF5iLMmc0vLazG8S4gM2bVmmBw+lb+7Cn0pIpfdMOpWTVrLBLrweEmES+YZ"}}</script>
@@ -64,7 +64,7 @@
     <div id="tabs" class="tabs" data-tauri-drag-region></div>
     <div id="tabs-end" class="tabs-end" data-tauri-drag-region></div>
     <button id="m-back" class="ibtn m-back" title="Back to notes" aria-label="Back to notes"><svg data-i="chevleft" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6C15 6 9 10.42 9 12C9 13.58 15 18 15 18"/></svg></button>
-    <button id="m-title" class="m-title" title="Open notes" aria-label="Open notes"><span id="m-title-t">Natino</span><i id="m-open-n" title="Open notes"></i><svg data-i="chevdown" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9"/></svg></button>
+    <button id="m-title" class="m-title" title="Open notes" aria-label="Open notes"><span id="m-title-t">Maki</span><i id="m-open-n" title="Open notes"></i><svg data-i="chevdown" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9"/></svg></button>
     <div class="tb-right" data-tauri-drag-region>
       <button id="upd-chip" class="upd-chip" hidden><svg data-i="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17C3 17.93 3 18.4 3.1 18.78C3.38 19.81 4.19 20.62 5.22 20.9C5.6 21 6.07 21 7 21L17 21C17.93 21 18.39 21 18.78 20.9C19.81 20.62 20.62 19.81 20.9 18.78C21 18.4 21 17.93 21 17"/><path d="M16.5 11.5C16.5 11.5 13.19 16 12 16C10.81 16 7.5 11.5 7.5 11.5M12 15V3"/></svg><span>Reload to update</span></button>
       <div class="seg" id="modes" title="Live or Markdown (Ctrl+E) · show or hide in Settings › Window">
@@ -361,11 +361,11 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
 
       <div class="dlg-panes">
       <div class="dlg-pane" data-pane="general">
-        <header class="pane-head"><h4>General</h4><p>Where Natino opens, workspaces and the trash.</p></header>
+        <header class="pane-head"><h4>General</h4><p>Where Maki opens, workspaces and the trash.</p></header>
         <div class="sgroup">Startup</div>
         <div class="srow item" data-size="sm">
-          <section class="sinfo"><h3>When Natino opens</h3><p>Where you land each time the app starts. Tabs you left open shows nothing if you closed them all.</p></section>
-          <aside class="sctl"><label class="spick"><select id="set-start" aria-label="When Natino opens"><option value="tabs">Tabs you left open</option><option value="recent">Last edited note</option><option value="list">All notes</option><option value="blank">Home</option></select><svg data-i="chevdown" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9"/></svg></label></aside>
+          <section class="sinfo"><h3>When Maki opens</h3><p>Where you land each time the app starts. Tabs you left open shows nothing if you closed them all.</p></section>
+          <aside class="sctl"><label class="spick"><select id="set-start" aria-label="When Maki opens"><option value="tabs">Tabs you left open</option><option value="recent">Last edited note</option><option value="list">All notes</option><option value="blank">Home</option></select><svg data-i="chevdown" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9"/></svg></label></aside>
         </div>
         <div class="sgroup">Workspaces</div>
         <div class="srow item" data-size="sm">
@@ -547,7 +547,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
         </div>
         <div class="srow item srow-stack adv" data-size="sm">
           <section class="sinfo"><h3>Ignored words</h3><p>Never underlined as misspelled, in Live mode. Separate with spaces or commas. You can also select a word and run “Ignore spelling” from the command palette.</p></section>
-          <textarea id="set-ignore" class="set-ignore" rows="3" spellcheck="false" placeholder="natino, kubernetes, …"></textarea>
+          <textarea id="set-ignore" class="set-ignore" rows="3" spellcheck="false" placeholder="maki, kubernetes, …"></textarea>
         </div>
       </div>
       <div class="dlg-pane" data-pane="tasks" hidden>
@@ -567,7 +567,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" id="rem-allow" hidden>Allow</button></aside>
         </div>
         <div class="srow item srow-stack" data-size="sm">
-          <section class="sinfo"><h3>Try a phrase</h3><p>Type what you would write after @remind (or after @every) to see what Natino makes of it.</p></section>
+          <section class="sinfo"><h3>Try a phrase</h3><p>Type what you would write after @remind (or after @every) to see what Maki makes of it.</p></section>
           <input id="rem-try" class="set-ignore" spellcheck="false" autocomplete="off" placeholder="friday 3pm">
           <div class="rem-out" id="rem-out"></div>
         </div>
@@ -577,7 +577,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
         </div>
         <div class="sfold" id="rem-guide">
           <div class="sgroup adv">How it works</div>
-          <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Type @remind and when</h3><p>On any line of any note: <kbd>Call the bank @remind tomorrow 10am</kbd>. Natino reads the phrase, shows “Reminder set for…”, and once you leave the line swaps it for the exact time (<kbd>@remind 2026-10-08 10:00</kbd>) so every device agrees. When it is due you get a notification and a toast with Open.</p></section></div>
+          <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Type @remind and when</h3><p>On any line of any note: <kbd>Call the bank @remind tomorrow 10am</kbd>. Maki reads the phrase, shows “Reminder set for…”, and once you leave the line swaps it for the exact time (<kbd>@remind 2026-10-08 10:00</kbd>) so every device agrees. When it is due you get a notification and a toast with Open.</p></section></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Or just @ and when</h3><p>The word remind can be left out: <kbd>Call the bank @tomorrow 10am</kbd>, <kbd>Dentist @fri 3pm</kbd>, <kbd>Standup @ 10 am</kbd> (a time alone is today, or tomorrow once it has passed). It turns into @remind once you leave the note. Only a date counts, so <kbd>@sam</kbd> and emails stay as they are.</p></section></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Or pick it</h3><p>Type <kbd>@</kbd> in Live and choose Remind me…, or use the date chip on a to-do in Tasks.</p></section></div>
           <div class="sgroup adv">Words to use</div>
@@ -586,14 +586,14 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>A time</h3><p><kbd>5pm</kbd> <kbd>9:30am</kbd> <kbd>17:00</kbd>, or a part of the day: <kbd>morning</kbd> 9:00, <kbd>noon</kbd>, <kbd>afternoon</kbd> 2:00 PM, <kbd>evening</kbd> 6:00 PM, <kbd>tonight</kbd> 8:00 PM (also <kbd>this evening</kbd>). A bare hour after a day: <kbd>tomorrow at 5</kbd> is 5 PM, 1–7 being the afternoon; after a part of the day it follows it: <kbd>tonight at 9</kbd> <kbd>tomorrow morning at 7</kbd>. Also <kbd>5 o’clock</kbd> <kbd>5.30pm</kbd> <kbd>5 p.m.</kbd> <kbd>5ish</kbd> <kbd>midnight</kbd> (11:59 PM) <kbd>eod</kbd> (5 PM) <kbd>eow</kbd> (Friday 5 PM).</p></section></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Put them together</h3><p><kbd>tomorrow morning</kbd> <kbd>friday 3pm</kbd> <kbd>next monday at 9:30am</kbd> <kbd>oct 12 at 5pm</kbd> <kbd>in 2 days 9am</kbd>. “at” is optional.</p></section></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Typos and slips</h3><p>Misspelt date words are read as what you meant: <kbd>tomorow</kbd> <kbd>fridya</kbd> <kbd>20 mintues</kbd> <kbd>@remidn</kbd>, as is shorthand (<kbd>tmrw</kbd> <kbd>2moro</kbd> <kbd>tonite</kbd> <kbd>wknd</kbd>), words run together (<kbd>in20m</kbd> <kbd>tomorrow5pm</kbd>) and stray characters (<kbd>in 20m/</kbd>). Real words close to a date word (light, fire, sundae) are left alone. Words after the date stay as the reminder’s text: <kbd>@remind tomorrow 5pm call mom</kbd>. The tester above says which words it corrected.</p></section></div>
-          <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>An exact date</h3><p><kbd>2026-10-12</kbd> or <kbd>2026-10-12 14:30</kbd>, the way Natino writes them back.</p></section></div>
+          <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>An exact date</h3><p><kbd>2026-10-12</kbd> or <kbd>2026-10-12 14:30</kbd>, the way Maki writes them back.</p></section></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>What it fills in</h3><p>No time means 9:00 AM. A time alone that has already passed today means tomorrow. Today’s weekday after its time has passed means next week. A date with no year is the next one coming. A day already gone in a note reads as overdue. <kbd>@remind me in 20m</kbd> works too. In Tasks and Home’s add box a date at the end needs no @remind: <kbd>call mom tomorrow 5pm</kbd>, <kbd>remind me in 20m</kbd>; and on your to-do list one gets its @remind once you leave the note. A to-do whose @remind can’t be read shows Fix date in Tasks.</p></section></div>
           <div class="sgroup adv">Repeating to-dos</div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Add @every to a to-do</h3><p><kbd>- [ ] Water plants @every week</kbd>. It gets an @remind for the first time it is due. Tick it and it unticks itself and moves @remind to the next one.</p></section></div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Words for @every</h3><p><kbd>day</kbd> <kbd>daily</kbd> <kbd>week</kbd> <kbd>weekly</kbd> <kbd>2 weeks</kbd> <kbd>biweekly</kbd> <kbd>other week</kbd> <kbd>month</kbd> <kbd>3 months</kbd> <kbd>year</kbd> <kbd>friday</kbd> <kbd>15th</kbd> <kbd>1st and 15th</kbd> <kbd>15th and 30th</kbd>. Days past a short month’s end land on its last day.</p></section></div>
           <div class="sgroup adv">Where they show up</div>
           <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Where reminders show</h3><p>All of them are listed at the foot of the inspector. While it is closed, the ones overdue or due by the day after tomorrow take turns at the top left (above the bottom bar on phones). They are also in Tasks › Today and Upcoming, and dots in the calendar. The palette’s Upcoming reminders lists the next ones.</p></section></div>
-          <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Left out</h3><p>Ticked to-dos and notes in Templates never remind. A reminder missed by more than three days (Natino was closed) is skipped.</p></section></div>
+          <div class="srow item adv" data-size="sm"><section class="sinfo"><h3>Left out</h3><p>Ticked to-dos and notes in Templates never remind. A reminder missed by more than three days (Maki was closed) is skipped.</p></section></div>
         </div>
       </div>
 
@@ -621,7 +621,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
         </div>
         <div class="fb-setup" id="fb-elsewhere" hidden>
           <b>Syncing in another tab</b>
-          <p>Natino is open in another tab or window of this browser, and that one does the syncing for both, so there's nothing to sign in to here. Notes you write in this tab reach your other devices through it.</p>
+          <p>Maki is open in another tab or window of this browser, and that one does the syncing for both, so there's nothing to sign in to here. Notes you write in this tab reach your other devices through it.</p>
           <div class="ctl-row"><button id="fb-take" class="btn pri" data-size="sm">Sync in this tab instead</button></div>
         </div>
         <div class="fb-setup" id="fb-setup" hidden>
@@ -709,7 +709,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
             <button class="btn" data-size="sm" id="claude-log">Read history</button>
           </div>
           <pre id="claude-events" hidden></pre>
-          <p class="vnote">Files are readable on disk. Edit an existing copy here or in Natino. Add or move notes in Natino. The separate Markdown folder below shares <strong>all notes</strong>.</p>
+          <p class="vnote">Files are readable on disk. Edit an existing copy here or in Maki. Add or move notes in Maki. The separate Markdown folder below shares <strong>all notes</strong>.</p>
         </div>
         <div class="sgroup">Markdown folder</div>
         <div class="srow item" data-size="sm">
@@ -722,7 +722,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="import">Import…</button></aside>
         </div>
         <div class="srow item" data-size="sm">
-          <section class="sinfo"><h3>Open a Markdown file</h3><p>Opens it in a tab and keeps a copy in Natino.</p></section>
+          <section class="sinfo"><h3>Open a Markdown file</h3><p>Opens it in a tab and keeps a copy in Maki.</p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="open-file">Open…</button></aside>
         </div>
         <div class="srow item" data-size="sm">
@@ -736,7 +736,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
         </div>
         <div class="sgroup">Export</div>
         <div class="srow item" data-size="sm">
-          <section class="sinfo"><h3>Export</h3><p>Markdown: a .zip of .md files in their folders, for any other app. JSON: one file Natino can import again.</p></section>
+          <section class="sinfo"><h3>Export</h3><p>Markdown: a .zip of .md files in their folders, for any other app. JSON: one file Maki can import again.</p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="export-md">Markdown</button><button class="btn" data-size="sm" data-variant="outline" data-run="export-all">JSON</button></aside>
         </div>
         <div class="sgroup">Attachments</div>
@@ -781,7 +781,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
           <aside class="sctl"><button class="swx off" id="desk-autostart" aria-label="Start at startup"><i></i></button></aside>
         </div>
         <div class="srow item" data-size="sm">
-          <section class="sinfo"><h3>Keep running in the tray</h3><p>Closing the window hides Natino instead of quitting, so the quick-note shortcut keeps working. Quit from the tray icon.</p></section>
+          <section class="sinfo"><h3>Keep running in the tray</h3><p>Closing the window hides Maki instead of quitting, so the quick-note shortcut keeps working. Quit from the tray icon.</p></section>
           <aside class="sctl"><button class="swx" id="desk-tray" aria-label="Keep running in the tray"><i></i></button></aside>
         </div>
         <div class="srow item wide" data-size="sm">
@@ -790,7 +790,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
         </div>
         <div class="sgroup">Files</div>
         <div class="srow item" data-size="sm">
-          <section class="sinfo"><h3>Open .md and .txt files with Natino</h3><p id="desk-default">Double-clicking one opens it here, ready to edit and save back.</p></section>
+          <section class="sinfo"><h3>Open .md and .txt files with Maki</h3><p id="desk-default">Double-clicking one opens it here, ready to edit and save back.</p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" id="desk-default-set">Make default</button></aside>
         </div>
         <div class="sgroup">Keyboard</div>
@@ -802,15 +802,15 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
 
       <div class="dlg-pane" data-pane="about" hidden>
         <header class="pane-head"><h4>About</h4><p>This build, updates, what is stored on this device, and maintenance.</p></header>
-        <div class="sgroup">Natino</div>
-        <div class="srow item" data-size="sm"><section class="sinfo"><h3>Natino, local-first Markdown notes</h3><p>Notes live in this browser’s IndexedDB. Nothing leaves the device unless sync is on.</p></section></div>
+        <div class="sgroup">Maki</div>
+        <div class="srow item" data-size="sm"><section class="sinfo"><h3>Maki, local-first Markdown notes</h3><p>Notes live in this browser’s IndexedDB. Nothing leaves the device unless sync is on.</p></section></div>
         <div class="srow item" data-size="sm"><section class="sinfo"><h3>Build</h3><p id="about-change"></p></section><aside class="sctl"><span class="sval" id="about-build"></span></aside></div>
         <div class="srow item" data-size="sm">
-          <section class="sinfo"><h3>Updates</h3><p id="desk-version">Looks for a new version, downloads it and reloads. Natino also checks by itself each time it starts.</p></section>
+          <section class="sinfo"><h3>Updates</h3><p id="desk-version">Looks for a new version, downloads it and reloads. Maki also checks by itself each time it starts.</p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="update" id="upd-check">Check for updates</button></aside>
         </div>
         <div class="srow item adv" data-size="sm" id="upd-fresh-row">
-          <section class="sinfo"><h3>Refresh app files</h3><p>Downloads all of Natino again and reloads, if something looks out of date. Your notes, settings and sign-in stay.</p></section>
+          <section class="sinfo"><h3>Refresh app files</h3><p>Downloads all of Maki again and reloads, if something looks out of date. Your notes, settings and sign-in stay.</p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="update-fresh" id="upd-fresh">Refresh</button></aside>
         </div>
         <div class="sgroup">Your notes</div>
@@ -839,8 +839,8 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
 
     <section data-step="choose">
       <div class="lock-mark" aria-hidden="true">&#128221;</div>
-      <svg class="lk-logo ob-logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="0" y="0" width="44" height="44" rx="9"/><path d="M12 31V13.5L26 31V13.5"/><circle cx="31.5" cy="29.6" r="2.3"/></svg>
-      <h2>Welcome to Natino</h2>
+      <svg class="lk-logo ob-logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="0" y="0" width="44" height="44" rx="9"/><path d="M22 9.5a12.5 12.5 0 1 1 0 25a12.5 12.5 0 1 1 0-25z"/><circle cx="22" cy="22" r="5.5"/></svg>
+      <h2>Welcome to Maki</h2>
       <p class="vnote">How do you want to use it? You can change this later in Settings.</p>
       <button class="choice" data-pick="local">
         <strong>Just this device</strong>
@@ -848,7 +848,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
       </button>
       <button class="choice" id="ob-signin-direct" data-pick="signin" hidden>
         <strong>Sync with my Google account</strong>
-        <span id="ob-signin-sub">Sign in with Google and your notes follow you to your phone and other browsers. They are kept on Natino&rsquo;s sync server; turn on encryption and only you can read them.</span>
+        <span id="ob-signin-sub">Sign in with Google and your notes follow you to your phone and other browsers. They are kept on Maki&rsquo;s sync server; turn on encryption and only you can read them.</span>
       </button>
       <button class="choice" data-pick="setup">
         <strong id="ob-setup-title">Sync across my devices</strong>
@@ -953,8 +953,8 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
 
 <div id="lockscreen" class="lockscreen" hidden>
   <div class="vcard" role="dialog" aria-modal="true" aria-label="Locked">
-    <svg class="lk-logo" viewBox="0 0 44 44" role="img" aria-label="Natino"><rect x="0" y="0" width="44" height="44" rx="9"/><path d="M12 31V13.5L26 31V13.5"/><circle cx="31.5" cy="29.6" r="2.3"/></svg>
-    <h2>Natino is locked</h2>
+    <svg class="lk-logo" viewBox="0 0 44 44" role="img" aria-label="Maki"><rect x="0" y="0" width="44" height="44" rx="9"/><path d="M22 9.5a12.5 12.5 0 1 1 0 25a12.5 12.5 0 1 1 0-25z"/><circle cx="22" cy="22" r="5.5"/></svg>
+    <h2>Maki is locked</h2>
     <p class="vnote" id="lock-msg">Enter your passphrase to open your notes.</p>
     <button id="lock-passkey" class="btn pri lock-pk" hidden>Unlock with passkey</button>
     <label for="lock-pass" class="lk-lab">Passphrase</label>

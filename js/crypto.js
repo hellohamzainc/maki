@@ -508,7 +508,7 @@ async function prfOf(list) {
 const NO_PRF = 'That passkey can’t unlock notes: its provider doesn’t support the PRF extension. Try this device’s own fingerprint, face, PIN or Windows Hello.';
 const cancelled = e => e?.name === 'NotAllowedError' || e?.name === 'AbortError';
 
-export async function addPasskey(passphrase, { platform = false, name = 'Natino notes' } = {}) {
+export async function addPasskey(passphrase, { platform = false, name = 'Maki notes' } = {}) {
   const meta = readMeta();
   if (!meta) return { ok: false, error: 'Encryption is not on.' };
   if (!passkeysSupported()) return { ok: false, error: 'Passkeys aren’t available here.' };
@@ -522,7 +522,7 @@ export async function addPasskey(passphrase, { platform = false, name = 'Natino 
   let cred;
   try {
     cred = await navigator.credentials.create({ publicKey: {
-      rp: { name: 'Natino' },
+      rp: { name: 'Maki' },
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],

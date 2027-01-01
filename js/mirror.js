@@ -148,7 +148,7 @@ async function scan() {
     if (patch.body === undefined || e.head) e.u = n.updated;
   }
   if (lost.length > 5 && lost.length > Object.keys(st.map).length / 2)
-    throw new Error(`${lost.length} files are missing from the folder, so nothing was changed. Delete those notes in Natino, or choose the folder again.`);
+    throw new Error(`${lost.length} files are missing from the folder, so nothing was changed. Delete those notes in Maki, or choose the folder again.`);
   lost.forEach(id => store.remove(id));
   const free = store.live().filter(n => !st.map[n.id] && !blank(n)), left = pool(free), byPath = new Map();
   for (const n of free) { const p = low(dirOf(n) + safe(n.title) + '.md'); if (!byPath.has(p)) byPath.set(p, n); }

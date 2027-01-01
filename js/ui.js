@@ -1026,8 +1026,8 @@ export function paintTabs() {
   if (state.active !== tabShown) { tabShown = state.active; el.tabs.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   if (tabsMoved) { tabsLen = state.tabs.length; requestAnimationFrame(fadeTabs); }
   const n = store.notes.get(state.active);
-  document.title = n ? `${n.title} · Natino` : 'Natino';
-  $('m-title-t').textContent = n ? n.title : 'Natino';
+  document.title = n ? `${n.title} · Maki` : 'Maki';
+  $('m-title-t').textContent = n ? n.title : 'Maki';
   $('m-open-n').textContent = state.tabs.length > 99 ? '99+' : state.tabs.length || '';
   if (!el.sheet.hidden) paintSheet();
 }
@@ -5068,7 +5068,7 @@ export function paintSettings() {
   $('about-trash').textContent = num(store.trashed().length);
   $('about-tags').textContent = num(store.tagCounts().length);
   const perm = window.__TAURI__ ? 'desk' : 'Notification' in window ? Notification.permission : 'none';
-  $('rem-perm').textContent = { desk: 'Shown as system notifications. Windows or macOS asks once, the first time one is due.', granted: 'On for this browser.', denied: 'Blocked. Allow notifications for this site in the browser’s site settings, or you only get the in-app toast.', default: 'Not allowed yet, so a due reminder only shows as a toast inside Natino.', none: 'This browser has no notifications, so a due reminder only shows as a toast inside Natino.' }[perm];
+  $('rem-perm').textContent = { desk: 'Shown as system notifications. Windows or macOS asks once, the first time one is due.', granted: 'On for this browser.', denied: 'Blocked. Allow notifications for this site in the browser’s site settings, or you only get the in-app toast.', default: 'Not allowed yet, so a due reminder only shows as a toast inside Maki.', none: 'This browser has no notifications, so a due reminder only shows as a toast inside Maki.' }[perm];
   $('rem-allow').hidden = perm !== 'default';
   paintKeymap();
 }
@@ -5077,7 +5077,7 @@ function tryPhrase(raw) {
   const s = remind.fixAt(raw.trim()).replace(/^@?remind\s+/i, ''), ev = /^@?every\s+/i.test(s), p = s.replace(/^@?every\s+/i, '');
   if (!p) return '';
   const at = !ev && remind.phrase(p), r = !at && remind.every(p), fix = remind.corrections(p).map(([a, b]) => `“${a}” as “${b}”`).join(', ');
-  return at ? `Reminds you ${remind.nice(at.at)}${at.rest ? ` · “${at.rest}”` : ''}${fix ? ` · read ${fix}` : ''}` : r ? `Repeats ${r.label}, on a to-do with @every${fix ? ` · read ${fix}` : ''}` : 'Natino doesn’t understand that one. Try a word from the list below.';
+  return at ? `Reminds you ${remind.nice(at.at)}${at.rest ? ` · “${at.rest}”` : ''}${fix ? ` · read ${fix}` : ''}` : r ? `Repeats ${r.label}, on a to-do with @every${fix ? ` · read ${fix}` : ''}` : 'Maki doesn’t understand that one. Try a word from the list below.';
 }
 
 let recording = null;
@@ -5136,7 +5136,7 @@ function keyAreas() {
   const map = keymap(), split = c => c.split(/\+(?!$)/);
   return KEY_AREAS.map(([a, title]) => [a, title, [
     ...ACTIONS.filter(([id]) => (AREA_OF[id] || 'go') === a).map(([id, label]) => ({
-      id, label, note: id === 'quick' ? 'Works even when Natino is in the tray.' : '',
+      id, label, note: id === 'quick' ? 'Works even when Maki is in the tray.' : '',
       combos: map[id] ? [id === 'workspace' ? split(map[id]).map((k, i, all) => i === all.length - 1 ? '1–9' : k) : split(map[id])] : [],
     })),
     ...KEYS_FIXED.filter(r => r[0] === a).map(([, label, note, combos]) => ({ label, note, combos })),
@@ -5467,7 +5467,7 @@ function commands() {
     { ico: 'restore', label: 'Reopen closed tab', keys: kb('reopen-tab'), run: reopenTab },
     store.trashed().length && { ico: 'trash', label: 'Empty trash', sub: `${num(store.trashed().length)} notes, permanently`, run: () => onCommand('empty-trash') },
     { ico: 'down', label: 'Export all notes as Markdown', sub: 'A .zip of .md files in their folders', run: () => onCommand('export-md') },
-    { ico: 'down', label: 'Export all notes as JSON', sub: 'One file Natino can import again', run: () => onCommand('export-all') },
+    { ico: 'down', label: 'Export all notes as JSON', sub: 'One file Maki can import again', run: () => onCommand('export-all') },
     { ico: 'up', label: 'Import notes', sub: 'Markdown, text or JSON', run: () => onCommand('import') },
     { core: 1, ico: state.mode === 'live' ? 'source' : 'live', label: state.mode === 'live' ? 'Show Markdown source' : 'Switch to Live preview', sub: 'Editor mode', keys: kb('mode'), run: () => setMode(state.mode === 'live' ? 'source' : 'live') },
     n && { ico: 'live', label: state.reading ? 'Back to editing' : 'Reading view', sub: 'No caret or toolbar, links open with a click', keys: kb('reading'), run: () => toggleReading() },
@@ -5487,7 +5487,7 @@ function commands() {
     { ico: 'trash', label: 'Remove test notes', sub: 'Moves generated test notes to the trash', run: () => onCommand('clear-test') },
     { ico: 'sync', label: 'Settings — encryption & sync', sub: 'Passphrase, recovery codes, Firebase', run: () => onCommand('settings') },
     { ico: 'sync', label: 'Check for updates', run: () => onCommand('update') },
-    ...DESKTOP ? [] : [{ ico: 'down', label: 'Refresh app files', sub: 'Downloads Natino again, notes stay', run: () => onCommand('update-fresh') }],
+    ...DESKTOP ? [] : [{ ico: 'down', label: 'Refresh app files', sub: 'Downloads Maki again, notes stay', run: () => onCommand('update-fresh') }],
     { ico: 'sync', label: 'Set up sync — walkthrough', sub: 'Firebase, step by step', run: () => onCommand('onboard') },
     vaultUnlocked() && { ico: 'lock', label: 'Lock now', sub: 'Clears decrypted notes from memory', run: () => onCommand('lock') },
     { core: 1, ico: 'gear', label: 'Settings', keys: kb('settings'), run: () => openSettings() },
@@ -5501,7 +5501,7 @@ function commands() {
     n && { ico: 'search', label: 'Find and replace in note', keys: kb('find'), run: go(() => openFind(true)) },
     { ico: 'note', label: 'Insert image or video', sub: 'From your photos or files, into this note', run: () => onCommand('media') },
     { ico: 'note', label: 'Attach a file…', sub: 'Any file (zip, PDF…), kept on this device and copied to your others', run: () => onCommand('attach-file') },
-    { ico: 'note', label: 'Open a text or Markdown file', sub: files.canPick() ? `Saves it into Natino · ${kb('save')?.join('+') || 'Save'} writes it back` : 'Saves it into Natino', keys: kb('open-file'), run: () => onCommand('open-file') },
+    { ico: 'note', label: 'Open a text or Markdown file', sub: files.canPick() ? `Saves it into Maki · ${kb('save')?.join('+') || 'Save'} writes it back` : 'Saves it into Maki', keys: kb('open-file'), run: () => onCommand('open-file') },
     { core: 1, ico: 'select', label: 'Tidy up', sub: 'Folders for loose notes, copies, look-alike tags, old notes', keys: kb('tidy'), run: go(openTidy) },
     { ico: 'list', label: 'Merge duplicate notes…', sub: 'Finds copies of the same note', run: () => onCommand('merge-copies') },
     { ico: 'up', label: 'Import an Obsidian vault', sub: 'Folders, links, tags and properties', run: () => onCommand('import-obsidian') },

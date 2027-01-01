@@ -1,4 +1,4 @@
-# Natino
+# Maki
 
 Local-first markdown notes app (formerly Notepad +). Vanilla ES modules, no build step, no dependencies except two vendored files: `css/basecoat.css` (Basecoat, shadcn/ui for plain HTML, MIT; trial in Settings only) and `js/icons.js` (Hugeicons Free, MIT).
 
@@ -24,6 +24,7 @@ Area detail lives in `.claude/rules/` (`desktop`, `sync-storage`, `editor`, `loo
 - Live blocks use the `.empty` class too — scope any generic `.empty` UI rule with `:not(.blk)` or it leaks into the editor (it once centred the caret in new notes).
 - `[hidden] { display: none !important }` in the CSS is load-bearing — several hidden elements have `display: flex/grid` rules that would otherwise win.
 - `commit()` writes the textarea back to the note tracked by `loaded`, not `state.active`. Using `state.active` wipes notes during boot, before the editor is populated.
+- Names: the app was called Natino until build 253. Internal names keep it on purpose: the crypto labels and `NATINO-R1` recovery prefix in `js/crypto.js` (changing them locks people out of encrypted notes), cache/lock/event names, `natino_lib`, the `natino-reader` MCP helper, the `Natino Claude` folder and the `natino-app` Firebase project.
 - Storage keys stay `notepad-plus` (IDB) and `npplus.*` (localStorage) after the rename — changing them orphans existing notes.
 - Security: synced prefs are untrusted too — custom shortcut combos must pass `validCombo` (`readPrefs` in `js/ui.js`), and `keys()`/tab titles escape them. Remote (`http(s)`) images render as a click-to-load placeholder (`img.held` with `data-src`) unless Settings › Privacy › Load remote images (`npplus.remote-img`, per device) is on; `inlineMd` serializes `data-src`. Fonts are self-hosted (`fonts/`, `css/fonts.css`). The Firebase SDK is pinned by an import map with `integrity` in `index.html` and in `src-tauri/src/auth.rs`; bumping the SDK version means new sha384s and a new CSP `sha256-` for the import map in both. Every untrusted note (IDB load, JSON import, Firestore snapshot) goes through `store.clean()`; link/image URLs go through `safeUrl` in `js/md.js`; CSP lives in a `<meta>` in `index.html` (extend it when adding a CDN). Dev server binds 127.0.0.1 and refuses dotfiles.
 - The SW is cache-first: after editing a module the preview can run the previous copy for one reload — reload twice before debugging “my change does nothing”.

@@ -6,7 +6,7 @@ use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 static RUN: AtomicU64 = AtomicU64::new(0);
 
-const HTML: &str = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in to Natino</title><style>body{margin:0;background:#ECEAE4;color:#1C1B18;font:15px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:100vh}main{max-width:400px;padding:36px;background:#FBFAF7;border-radius:16px;box-shadow:0 10px 40px -12px rgba(0,0,0,.25)}h1{font-size:22px;margin:0 0 8px}p{color:#5B5851}button{background:#E0482B;color:#fff;border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5}</style></head><body><main><h1>Sign in to Natino</h1><p>Connect your Google account so your notes sync across devices. You can open this link in any browser on this computer.</p><button id="go">Continue with Google</button><p id="status"></p></main><script type="importmap">{"integrity":{"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js":"sha384-cB901C0jnWultb8ZAaei2mehR8EQfJQfMBokc5Z5dc56nSWK3DgeQCJsIkE7DJg8","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js":"sha384-nAwz6HvSTJ343VaB9sqZFItIinAPkFyiRV2sk7FSMgfcNPSltnISTMD7RQz8yEBf","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js":"sha384-D9sv3kF5iLMmc0vLazG8S4gM2bVmmBw+lb+7Cn0pIpfdMOpWTVrLBLrweEmES+YZ"}}</script><script type="module" src="./auth.js"></script></body></html>"#;
+const HTML: &str = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in to Maki</title><style>body{margin:0;background:#ECEAE4;color:#1C1B18;font:15px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:100vh}main{max-width:400px;padding:36px;background:#FBFAF7;border-radius:16px;box-shadow:0 10px 40px -12px rgba(0,0,0,.25)}h1{font-size:22px;margin:0 0 8px}p{color:#5B5851}button{background:#E0482B;color:#fff;border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5}</style></head><body><main><h1>Sign in to Maki</h1><p>Connect your Google account so your notes sync across devices. You can open this link in any browser on this computer.</p><button id="go">Continue with Google</button><p id="status"></p></main><script type="importmap">{"integrity":{"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js":"sha384-cB901C0jnWultb8ZAaei2mehR8EQfJQfMBokc5Z5dc56nSWK3DgeQCJsIkE7DJg8","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js":"sha384-nAwz6HvSTJ343VaB9sqZFItIinAPkFyiRV2sk7FSMgfcNPSltnISTMD7RQz8yEBf","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js":"sha384-D9sv3kF5iLMmc0vLazG8S4gM2bVmmBw+lb+7Cn0pIpfdMOpWTVrLBLrweEmES+YZ"}}</script><script type="module" src="./auth.js"></script></body></html>"#;
 
 const SCRIPT: &str = r#"import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, setPersistence, inMemoryPersistence, signInWithPopup, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -20,8 +20,8 @@ go.onclick = async () => {
   try {
     const cred = GoogleAuthProvider.credentialFromResult(await signInWithPopup(auth, new GoogleAuthProvider()));
     if (!cred?.idToken) throw new Error('Google did not return a sign-in credential.');
-    if (!(await send({ idToken: cred.idToken })).ok) throw new Error('Natino did not receive the sign-in. Start again from the app.');
-    status.textContent = 'Signed in. Go back to Natino — you can close this tab.';
+    if (!(await send({ idToken: cred.idToken })).ok) throw new Error('Maki did not receive the sign-in. Start again from the app.');
+    status.textContent = 'Signed in. Go back to Maki — you can close this tab.';
     go.hidden = true;
   } catch (e) {
     const msg = e.code === 'auth/unauthorized-domain' ? 'Add localhost under Firebase → Authentication → Settings → Authorized domains, then try again.' : e.message;
@@ -93,7 +93,7 @@ fn serve(server: Server, port: u16, prefix: &str, origin: &str, script: &str, do
     ]);
     let _ = req.respond(res);
   }
-  Err("Sign-in timed out. Start again from Natino.".into())
+  Err("Sign-in timed out. Start again from Maki.".into())
 }
 
 fn with_headers<R: std::io::Read>(mut res: Response<R>, headers: &[(&str, &str)]) -> Response<R> {

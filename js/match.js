@@ -73,7 +73,7 @@ export function adopt(n, patch) {
 
 // Brings another copy's text into a note. `isBase` picks the version both started from; without one, a copy that is just
 // an earlier version of the note changes nothing.
-export async function fold(n, theirs, label, isBase, mine = 'Natino') {
+export async function fold(n, theirs, label, isBase, mine = 'Maki') {
   store.emit('adopting', n.id);
   if (n.body.trimEnd() === theirs.trimEnd()) return 0;
   const past = await history.own(n.id).catch(() => []);

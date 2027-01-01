@@ -1,7 +1,7 @@
 // Only browser windows participate. Never delete files through a saved handle.
 const CLEAN = 'npplus.signout-cleanup';
 const SESSION = 'natino-browser-session';
-const blocked = 'Close other Natino tabs and windows, then try again.';
+const blocked = 'Close other Maki tabs and windows, then try again.';
 export const cleaning = () => !!localStorage.getItem(CLEAN);
 export const beginCleanup = () => localStorage.setItem(CLEAN, 'firebase');
 export const cacheCleared = () => localStorage.setItem(CLEAN, 'local');
@@ -45,7 +45,7 @@ export function enterSession() {
 }
 
 export async function alone(work) {
-  if (!release) throw new Error('This browser cannot check for other Natino tabs. Use a browser with Web Locks.');
+  if (!release) throw new Error('This browser cannot check for other Maki tabs. Use a browser with Web Locks.');
   release();
   release = null;
   try {

@@ -19,7 +19,7 @@ globalThis.indexedDB = { deleteDatabase(name) {
 } };
 globalThis.caches = { delete: async name => deleted.push(name) };
 
-test('browser cleanup retries failures and removes only Natino data, retaining custom Firebase config', async () => {
+test('browser cleanup retries failures and removes only Maki data, retaining custom Firebase config', async () => {
   localStorage.setItem('npplus.firebase', 'project');
   localStorage.setItem('npplus.enc-passkeys', 'secret');
   localStorage.setItem('npplus.first-sync.u1', '1');
@@ -39,7 +39,7 @@ test('browser cleanup retries failures and removes only Natino data, retaining c
   assert.deepEqual({ ...sessionStorage }, {});
 });
 
-test('another open Natino tab prevents cleanup', async () => {
+test('another open Maki tab prevents cleanup', async () => {
   let other = true;
   Object.defineProperty(navigator, 'locks', { configurable: true, value: {
     request: async (_, opts, work) => work(opts.ifAvailable && other ? null : {}),

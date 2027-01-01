@@ -64,7 +64,7 @@ const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60e3)); r
 const MAC_FIX = 'System Settings › Privacy & Security › Local Network';
 const mac = dev => /Mac|iPhone/.test(NAME + ' ' + nameOf(dev));
 const hint = dev => ({
-  silent: 'No reply · is Natino there locked, or the computer asleep?',
+  silent: 'No reply · is Maki there locked, or the computer asleep?',
   lan: mac(dev) ? 'Mac: turn on Local Network in Privacy & Security settings' : 'Same network, but the router won’t link them directly',
   nat: 'No direct route between these networks',
 })[why.get(dev)] || '';
@@ -75,12 +75,12 @@ export function summary() {
   if (locked()) return 'Paused while locked';
   if (refused) return 'Firebase refused the device list: deploy firestore.rules (it needs the peers and signal rules)';
   const n = fresh().length, c = opened().length;
-  const bits = [n ? `${n} other device${n === 1 ? '' : 's'} online` : 'No other device online: turn this on there too and keep Natino open on both'];
+  const bits = [n ? `${n} other device${n === 1 ? '' : 's'} online` : 'No other device online: turn this on there too and keep Maki open on both'];
   if (c) bits.push(`connected to ${c}`);
   if (want.size) bits.push(`${want.size} file${want.size === 1 ? '' : 's'} to fetch`);
   const far = fresh().map(([dev]) => dev).filter(dev => !conns.get(dev)?.opened && recent(unreach, dev));
   const lan = far.find(dev => why.get(dev) === 'lan' && mac(dev));
-  if (lan) bits.push(`can’t reach ${nameOf(lan)} on this network: on each Mac, turn on Natino and your browser in ${MAC_FIX}, then restart them`);
+  if (lan) bits.push(`can’t reach ${nameOf(lan)} on this network: on each Mac, turn on Maki and your browser in ${MAC_FIX}, then restart them`);
   else if (far.length) bits.push(`can’t reach ${far.map(nameOf).join(', ')}`);
   return bits.join(' · ');
 }

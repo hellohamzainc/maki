@@ -64,7 +64,7 @@ test('connecting writes the notes and reads the files already there', () => {
   assert.equal(mirror.status().err, '');
 });
 
-test('an edit here goes to the file, without the title Natino added, keeping CRLF', async () => {
+test('an edit here goes to the file, without the title Maki added, keeping CRLF', async () => {
   store.update(byTitle('Shopping').id, { body: '# Shopping\n\n- milk\n- eggs' });
   store.update(byTitle('Plan').id, { body: '# Plan\n\nstep one\nstep two' });
   await settle();
@@ -117,13 +117,13 @@ test('two notes with one title get separate files', async () => {
 
 test('changed in both places: nothing is lost, the note shows a conflict', async () => {
   const id = byTitle('Monday').id, f = disk.get('Journal/2026/Monday.md');
-  store.update(id, { body: '# Monday\n\nhello from Natino' });
+  store.update(id, { body: '# Monday\n\nhello from Maki' });
   put('Journal/2026/Monday.md', '# Monday\n\nhello from Obsidian');
   assert.notEqual(f.m, disk.get('Journal/2026/Monday.md').m);
   await settle();
   await settle();
   const body = store.notes.get(id).body;
-  assert.match(body, /hello from Natino/);
+  assert.match(body, /hello from Maki/);
   assert.match(body, /hello from Obsidian/);
   assert.match(body, /==⇅ /);
   assert.equal(text('Journal/2026/Monday.md'), body + '\n');

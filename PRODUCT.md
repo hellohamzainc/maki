@@ -12,7 +12,7 @@ Built first for its author's own daily use: notes, to-dos and reminders, written
 
 ## Product Purpose
 
-Natino is a local-first Markdown notes app. Notes live on the device and work offline; sync across devices is optional, and so is end-to-end encryption. Success is a tool that opens instantly, never loses a line, and stays out of the way while writing.
+Maki is a local-first Markdown notes app. Notes live on the device and work offline; sync across devices is optional, and so is end-to-end encryption. Success is a tool that opens instantly, never loses a line, and stays out of the way while writing.
 
 ## Positioning
 
@@ -32,7 +32,7 @@ Short, frequent sessions: capturing a thought, ticking a to-do, finding an old n
 
 ## Brand Commitments
 
-None fixed: the name Natino stays, everything visual is open to change (confirmed 2026-11-27).
+None fixed: the name is Maki (chosen 2027-01-01), everything visual is open to change.
 
 ## Evidence on Hand
 

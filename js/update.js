@@ -17,9 +17,9 @@ export function downloaded() {
   const chip = $('upd-chip');
   chip.hidden = false;
   chip.setAttribute('aria-label', 'Reload to update');
-  chip.title = 'A new version is downloaded. Your notes are saved, then Natino reloads.';
+  chip.title = 'A new version is downloaded. Your notes are saved, then Maki reloads.';
   chip.onclick = restart;
-  ui.toast('A new version of Natino is ready', 20000, { label: 'Reload now', run: restart });
+  ui.toast('A new version of Maki is ready', 20000, { label: 'Reload now', run: restart });
 }
 
 const ask = (worker, full) => new Promise(done => {
@@ -74,7 +74,7 @@ export async function update(full = false) {
   const b = $(full ? 'upd-fresh' : 'upd-check'), was = b.textContent;
   $('upd-check').disabled = $('upd-fresh').disabled = true;
   b.textContent = full ? 'Downloading…' : 'Checking…';
-  ui.toast(full ? 'Downloading Natino again…' : 'Checking for updates…', 4000);
+  ui.toast(full ? 'Downloading Maki again…' : 'Checking for updates…', 4000);
   let got = 'failed';
   try { got = await fetchNew(full); } catch (e) { console.error(e); }
   if (got === 'updated') {
@@ -84,7 +84,7 @@ export async function update(full = false) {
   busy = false;
   $('upd-check').disabled = $('upd-fresh').disabled = false;
   b.textContent = was;
-  if (got === 'same') ui.toast(`Natino is up to date (build ${BUILD})`, 3000);
-  else if (full) ui.toast('Could not download Natino. Nothing was changed; check your connection and try again.', 6000);
+  if (got === 'same') ui.toast(`Maki is up to date (build ${BUILD})`, 3000);
+  else if (full) ui.toast('Could not download Maki. Nothing was changed; check your connection and try again.', 6000);
   else ui.toast('Could not check for updates. Check your connection and try again.', 6000);
 }

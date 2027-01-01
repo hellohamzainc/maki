@@ -25,7 +25,7 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
   T.webview.getCurrentWebview().setZoom(zoomOf()).catch(() => {});
   if (solo) {
     w.onCloseRequested(save);
-    const title = () => { const n = store.notes.get(ui.state.active); w.setTitle(n ? n.title : 'Natino').catch(() => {}); };
+    const title = () => { const n = store.notes.get(ui.state.active); w.setTitle(n ? n.title : 'Maki').catch(() => {}); };
     store.on(title);
     return title();
   }
@@ -73,8 +73,8 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
   $('desk-default-set').onclick = async () => {
     try {
       await T.core.invoke('set_default_apps');
-      ui.toast(mac ? '.md and .txt files now open in Natino' : 'Pick Natino, then “Always” — once for .md, once for .txt', 6000);
-    } catch (e) { ui.toast('Could not make Natino the default: ' + (e?.message || e), 6000); }
+      ui.toast(mac ? '.md and .txt files now open in Maki' : 'Pick Maki, then “Always” — once for .md, once for .txt', 6000);
+    } catch (e) { ui.toast('Could not make Maki the default: ' + (e?.message || e), 6000); }
     paintDefaults();
   };
   addEventListener('keydown', e => {
@@ -126,7 +126,7 @@ async function paintDefaults() {
   btn.textContent = ours ? 'Default' : 'Make default';
   btn.disabled = ours;
   note.textContent = ours ? 'Double-clicking a .md or .txt file opens it here, ready to edit and save back.'
-    : list.map(d => `.${d.ext} opens in ${d.ours ? 'Natino' : d.app || 'no app yet'}`).join(' · ');
+    : list.map(d => `.${d.ext} opens in ${d.ours ? 'Maki' : d.app || 'no app yet'}`).join(' · ');
 }
 
 async function paint() {
@@ -137,7 +137,7 @@ async function paint() {
 
 function registerQuick() {
   const combo = ui.validCombo('quick', ui.keymap().quick) ? ui.keymap().quick : '';
-  $('desk-quick').textContent = combo ? `Press ${combo} anywhere to jot a note, even with Natino in the tray.` : 'No shortcut set.';
+  $('desk-quick').textContent = combo ? `Press ${combo} anywhere to jot a note, even with Maki in the tray.` : 'No shortcut set.';
   T.core.invoke('set_quick_shortcut', { accelerator: combo || null })
     .catch(() => ui.toast(`${combo} is taken by another app — pick another in Settings › Shortcuts`, 6000));
 }

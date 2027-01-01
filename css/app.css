@@ -2985,7 +2985,7 @@ html.soft:not(.classic):not(#r)[data-scheme="carbon"] {
 }
 
 /* Friendly pass (build 222), after Anthropic's frontend-design skill: plain words and quiet states for someone
-   opening Natino for the first time. Colour means something here: the accent marks actions and state, never decoration. */
+   opening Maki for the first time. Colour means something here: the accent marks actions and state, never decoration. */
 /* Home keeps the platform face (build 218's 30px date); only the date is large, section names stay sentence-case sans. */
 html.soft:not(.classic):not(#r):not(#q) .home-in .hm-date { margin: 4px 0 0; font: 700 30px/1.2 var(--ui-d); letter-spacing: 0; color: var(--ink); }
 html.soft:not(.classic):not(#r):not(#q) .hm-card h3 { font: 600 15px/1.25 var(--ui); color: var(--ink); }
@@ -3018,7 +3018,7 @@ html:not(.classic):not(#r):not(#q) .hc-body li.task.done > span { color: var(--i
 /* Desktop calm pass (build 223), after the Claude Mac app (measured from the user's screenshots of
    Claude's Chat and Code views): two flat tones split by one hairline instead of a page floating on a desk, a
    title bar that belongs to the page with a hairline under it, tabs as quiet 30px pills, and one 28px row
-   rhythm in the sidebar with 6px inset highlights. Palette stays Natino's neutral greys and vermilion. */
+   rhythm in the sidebar with 6px inset highlights. Palette stays Maki's neutral greys and vermilion. */
 html.soft:not(.classic):not(#r):not(#c)[data-scheme="light"] {
   --canvas: #F4F4F5; --side: var(--canvas); --sunk: #F7F7F8;
   --line: #E4E4E7; --line-soft: #EDEDEF; --line-strong: #D4D4D8;

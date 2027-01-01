@@ -24,7 +24,7 @@ let claude = null;
 const $ = id => document.getElementById(id);
 
 const SEED = (k = id => (ui.keymap()[id] || '').replace(/\+(?!$)/g, ' '), touch = matchMedia('(pointer: coarse)').matches) => [
-  `# Welcome to Natino
+  `# Welcome to Maki
 
 Jot anything. Notes save themselves, and every note is plain Markdown underneath.
 
@@ -63,7 +63,7 @@ Jot anything. Notes save themselves, and every note is plain Markdown underneath
 - Swipe the title bar sideways to switch between open notes, tap it to see them all
 - Your phone's back gesture closes whatever is on top
 
-Back to [[Welcome to Natino]].
+Back to [[Welcome to Maki]].
 ` : `# Keyboard shortcuts
 
 #reference
@@ -87,7 +87,7 @@ Back to [[Welcome to Natino]].
 | / in a note | Block menu |
 | ${k('today')} | Today's note |
 
-Back to [[Welcome to Natino]].
+Back to [[Welcome to Maki]].
 `,
   `# Scratchpad
 
@@ -223,8 +223,8 @@ async function openFiles(list) {
   const save = ui.keyText(ui.keymap().save || '');
   if (clash) return ui.toast(`“${store.notes.get(clash).title}” is different here and in the file — pick a version in the note`, 8000, { label: 'Review', run: () => ui.reviewConflict(clash) });
   if (merged) return ui.toast(count === 1 ? `Opened “${last.title}” — the file’s changes joined the note you already had` : `Opened ${count} files — ${merged} joined ${merged === 1 ? 'a note' : 'notes'} you already had`, 5000);
-  ui.toast(!linked ? (count === 1 ? `Opened “${last.title}” — it’s saved in Natino now` : `Opened ${count} files — saved in Natino`)
-    : `Opened ${count === 1 ? `“${last.title}”` : `${count} files`} — saved in Natino${save ? ` · ${save} writes back to the file` : ''}`, 4000);
+  ui.toast(!linked ? (count === 1 ? `Opened “${last.title}” — it’s saved in Maki now` : `Opened ${count} files — saved in Maki`)
+    : `Opened ${count === 1 ? `“${last.title}”` : `${count} files`} — saved in Maki${save ? ` · ${save} writes back to the file` : ''}`, 4000);
 }
 
 async function saveFile(id) {
@@ -234,7 +234,7 @@ async function saveFile(id) {
   try {
     await files.save(id).catch(async e => {
       if (!/changed/.test(e?.message || e)) throw e;
-      if (!(await ui.modal({ title: `${lk.name} changed on disk`, note: 'Another app edited this file since Natino last read or saved it. Overwriting replaces those edits with this note.', ok: 'Overwrite', danger: true }))) throw 'not overwritten';
+      if (!(await ui.modal({ title: `${lk.name} changed on disk`, note: 'Another app edited this file since Maki last read or saved it. Overwriting replaces those edits with this note.', ok: 'Overwrite', danger: true }))) throw 'not overwritten';
       await files.save(id, true);
     });
     ui.paintTabs();
@@ -467,7 +467,7 @@ async function handle(cmd, id) {
       break;
     case 'unlink-file':
       if (!active || !files.of(active.id)) break;
-      ui.toast(`Unlinked from ${files.of(active.id).name} — the note stays in Natino`);
+      ui.toast(`Unlinked from ${files.of(active.id).name} — the note stays in Maki`);
       files.unlink(active.id);
       ui.paintTabs();
       break;
@@ -531,7 +531,7 @@ async function handle(cmd, id) {
     case 'export-md': {
       if (!(await confirmExport())) break;
       const taken = new Set();
-      if (!await download('natino-notes.zip', zip(store.live().map(n => {
+      if (!await download('maki-notes.zip', zip(store.live().map(n => {
         const base = (n.folder ? n.folder.split('/').map(mirror.safe).join('/') + '/' : '') + mirror.safe(n.title);
         let p = base + '.md';
         for (let i = 2; taken.has(p.toLowerCase()); i++) p = `${base} ${i}.md`;
@@ -553,7 +553,7 @@ async function handle(cmd, id) {
         room -= data.length;
         attachments[aid] = { name: got.name, data };
       }
-      if (!await download('natino-export.json', JSON.stringify({ notes, attachments }, null, 2), 'application/json')) break;
+      if (!await download('maki-export.json', JSON.stringify({ notes, attachments }, null, 2), 'application/json')) break;
       if (left) ui.toast(`${left} attachment${left === 1 ? ' isn’t' : 's aren’t'} in the backup: not on this device, or too large for one file`, 8000);
       localStorage.setItem('npplus.last-export', Date.now());
       ui.repaintSync();
@@ -595,7 +595,7 @@ async function handle(cmd, id) {
       ui.commit();
       await store.flush();
       if (desktop.on) desktop.openNoteWindow(active.id);
-      else if (!window.open(`${location.pathname}?solo=${encodeURIComponent(active.id)}`, 'natino-' + active.id, 'popup,width=760,height=860')) ui.toast('The browser blocked the new window — allow pop-ups for Natino');
+      else if (!window.open(`${location.pathname}?solo=${encodeURIComponent(active.id)}`, 'natino-' + active.id, 'popup,width=760,height=860')) ui.toast('The browser blocked the new window — allow pop-ups for Maki');
       break;
     }
     case 'from-template': {
@@ -796,7 +796,7 @@ function askPass({ title, note = '', confirm = false, okLabel = 'OK' }) {
   });
 }
 
-const CODES_HEADER = 'Natino recovery codes\n'
+const CODES_HEADER = 'Maki recovery codes\n'
   + 'Each code opens your vault once if you forget your passphrase.\n'
   + 'Keep them somewhere other than this device.\n\n';
 
@@ -808,7 +808,7 @@ function showCodes(codes) {
     $('codes-copy').onclick = () => navigator.clipboard.writeText(codes.join('\n'))
       .then(() => ui.toast('Copied'), () => ui.toast('Could not copy'));
     $('codes-save').onclick = () =>
-      download('natino-recovery-codes.txt', CODES_HEADER + codes.join('\n') + '\n', 'text/plain');
+      download('maki-recovery-codes.txt', CODES_HEADER + codes.join('\n') + '\n', 'text/plain');
     $('codes-done').onclick = () => { box.hidden = true; resolve(); };
   });
 }
@@ -946,7 +946,7 @@ async function sealLocalData() {
   await attach.reseal(true);
   await Promise.all([wipeOld(), wipeLocal()]).catch(e => {
     console.error(e);
-    ui.toast('Notes are encrypted, but old readable text may still be on this disk. Quit and reopen Natino.', 9000);
+    ui.toast('Notes are encrypted, but old readable text may still be on this disk. Quit and reopen Maki.', 9000);
   });
   localStorage.removeItem(MIGRATION);
 }
@@ -966,7 +966,7 @@ function paintVault() {
     ? 'No Web Crypto in this browser — serve the app over https or localhost to encrypt.'
     : incomplete ? 'Encryption setup is incomplete. Some local data may still be readable. Retry before sharing this device.'
     : on
-      ? `On · ${n} recovery code${n === 1 ? '' : 's'} left. Natino encrypts notes before saving or syncing. Exported Markdown files stay readable.`
+      ? `On · ${n} recovery code${n === 1 ? '' : 's'} left. Maki encrypts notes before saving or syncing. Exported Markdown files stay readable.`
       : sync.enabled() ? 'Off · your notes are stored readable on this device and on the sync server.' : 'Off · only needed if you sync or share this device. Notes stay readable on this device.';
   $('enc-on').classList.toggle('pri', sync.enabled());
   const pk = vault.passkeysSupported(), keys = vault.passkeyCount(), touch = touchy();
@@ -1033,7 +1033,7 @@ function bindVault() {
 
   // The crash journal's old text sits in WebKit's localStorage log, which only the next launch empties.
   const finishSealing = async () => {
-    if (desktop.quit && await ui.modal({ title: 'Quit Natino to finish?', note: 'Encryption is on. Text you typed earlier may still be readable in a temporary file until Natino is next opened. Quit now, then open it again.', ok: 'Quit Natino' })) return desktop.quit();
+    if (desktop.quit && await ui.modal({ title: 'Quit Maki to finish?', note: 'Encryption is on. Text you typed earlier may still be readable in a temporary file until Maki is next opened. Quit now, then open it again.', ok: 'Quit Maki' })) return desktop.quit();
     ui.toast('Encryption on');
   };
   $('enc-on').onclick = async () => { if (await enableEncryption()) finishSealing(); };
@@ -1126,7 +1126,7 @@ async function paintSnaps() {
 function bindSnaps() {
   history.setChangeHook(paintSnaps);
   ui.setPaneHook(p => { if (p === 'backups') { paintSnaps(); paintPersist(); } if (p === 'sync') { paintSync(); paintAttach(); } if (p === 'privacy') paintVault(); if (p === 'files') paintAttach(true); });
-  $('persist-btn').onclick = async () => { if (!(await protect(true))) ui.toast('The browser said no. It usually allows it once Natino is installed or bookmarked, or after you’ve used it for a while.', 8000); paintPersist(); };
+  $('persist-btn').onclick = async () => { if (!(await protect(true))) ui.toast('The browser said no. It usually allows it once Maki is installed or bookmarked, or after you’ve used it for a while.', 8000); paintPersist(); };
   $('snap-every').onchange = e => { history.setEvery(+e.target.value); history.due().catch(err => console.error(err)); };
   $('snap-now').onclick = () => handle('snapshot');
   $('backup-export').onclick = () => handle('export-all');
@@ -1139,7 +1139,7 @@ function bindSnaps() {
       if (await ui.modal({ title: 'Delete snapshot', note: `The snapshot from ${when(snap.at)} is removed from this device. Your notes are not touched.`, ok: 'Delete', danger: true })) await history.remove(snap.id);
     } else if (b.dataset.snap === 'download') {
       if (!(await confirmExport())) return;
-      try { download(`natino-snapshot-${new Date(snap.at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`, JSON.stringify(await history.read(snap.id), null, 2), 'application/json'); }
+      try { download(`maki-snapshot-${new Date(snap.at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`, JSON.stringify(await history.read(snap.id), null, 2), 'application/json'); }
       catch (err) { ui.toast(err.message); }
     } else if (await ui.modal({
       title: 'Restore snapshot', ok: 'Restore',
@@ -1372,7 +1372,7 @@ function bindMirror() {
   }
   const paint = () => {
     const s = mirror.status();
-    $('mirror-state').textContent = !s.on ? 'Pick a folder, and Natino writes each note into it as a Markdown file (folders become subfolders, the trash goes in .trash) and picks up edits other apps make there. Point Obsidian at the same folder to use it as a vault.'
+    $('mirror-state').textContent = !s.on ? 'Pick a folder, and Maki writes each note into it as a Markdown file (folders become subfolders, the trash goes in .trash) and picks up edits other apps make there. Point Obsidian at the same folder to use it as a vault.'
       : s.need ? `${s.name} — allow access again to keep it up to date.`
       : s.err ? `${s.name} — ${s.err}` : `${s.name} · ${plural(s.count, 'file')}`;
     $('mirror-pick').textContent = s.need ? 'Allow access' : s.on ? 'Change…' : 'Choose folder…';
@@ -1395,7 +1395,7 @@ function bindMirror() {
     }
   };
   $('mirror-off').onclick = async () => {
-    if (!(await ui.modal({ title: 'Stop keeping notes in the folder?', note: 'The files stay where they are. Natino just stops updating them, and stops reading changes from them.', ok: 'Stop' }))) return;
+    if (!(await ui.modal({ title: 'Stop keeping notes in the folder?', note: 'The files stay where they are. Maki just stops updating them, and stops reading changes from them.', ok: 'Stop' }))) return;
     await mirror.stop();
     ui.toast('Stopped writing to the Markdown folder');
   };
@@ -1632,7 +1632,7 @@ const obStep = name => {
     $('ob-signin-direct').hidden = !hasConfig;
     const own = !sync.builtIn();
     // The built-in project is the app maker's server, so say where the notes go rather than "nothing to set up".
-    $('ob-signin-sub').textContent = own ? 'This browser already holds your Firebase config. Just sign back in to your account.' : 'Sign in with Google and your notes follow you to your phone and other browsers. They are kept on Natino’s sync server; turn on encryption and only you can read them.';
+    $('ob-signin-sub').textContent = own ? 'This browser already holds your Firebase config. Just sign back in to your account.' : 'Sign in with Google and your notes follow you to your phone and other browsers. They are kept on Maki’s sync server; turn on encryption and only you can read them.';
     $('ob-setup-title').textContent = hasConfig ? 'Use my own Firebase project' : 'Sync across my devices';
     $('ob-setup-sub').textContent = hasConfig ? 'Keep your notes on a server only you control. About three minutes, walked through step by step.' : 'Your notes follow you to your phone and other browsers. Needs a free Firebase project — about three minutes, walked through step by step.';
   }
@@ -1792,7 +1792,7 @@ function bindOnboard() {
   $('ob-encrypt-no').onclick = async () => {
     if (sync.builtIn() && !(await ui.modal({
       title: 'Sync without encryption?',
-      note: 'Your notes will be stored readable on Natino’s shared Firebase server, where whoever runs it — or anyone who breaks into it — can read them. With encryption on, only you can.',
+      note: 'Your notes will be stored readable on Maki’s shared Firebase server, where whoever runs it — or anyone who breaks into it — can read them. With encryption on, only you can.',
       ok: 'Sync unencrypted', danger: true,
     }))) return;
     obDone('Syncing', 'Your notes sync across devices. You can turn on encryption any time from Settings.');
@@ -1842,7 +1842,7 @@ function paintSync() {
   $('fb-who').textContent = 'Signed in as ' + who + (who?.startsWith('a guest')
     ? '. Other devices can’t join a guest account: sign out and use Google to sync between devices.'
     : '. Sign in with this same account on your other devices, or they won’t see these notes.');
-  $('fb-project').textContent = (sync.builtIn() ? 'Natino’s shared server' : `Your own Firebase project (${sync.config()?.projectId || 'none'})`)
+  $('fb-project').textContent = (sync.builtIn() ? 'Maki’s shared server' : `Your own Firebase project (${sync.config()?.projectId || 'none'})`)
     + (enabled && sync.builtIn() && !vault.isEnabled() ? ' · not encrypted: readable on the server — turn on encryption in Sync' : '');
   $('fb-reset').hidden = sync.builtIn();
 }
@@ -1860,7 +1860,7 @@ function cleanupScreen(message) {
   const status = document.createElement('p');
   status.textContent = message;
   document.body.replaceChildren(status);
-  document.title = 'Natino';
+  document.title = 'Maki';
 }
 
 async function accountSignOut() {
@@ -1869,7 +1869,7 @@ async function accountSignOut() {
   const count = clear ? (await attach.usage()).count : 0;
   if (!await ui.modal({
     title: clear ? 'Sign out and clear this browser?' : 'Sign out and keep local notes?',
-    note: clear ? 'Natino will check your notes against Firebase, then clear browser notes, settings, unlock keys, history and snapshots. '
+    note: clear ? 'Maki will check your notes against Firebase, then clear browser notes, settings, unlock keys, history and snapshots. '
       + (count ? 'This also deletes ' + count + ' local attachments. Firebase does not back them up. Save copies first. ' : '')
       + 'Files saved to a folder stay there. Reconnect the folder after signing back in.'
       + (vault.isEnabled() ? ' Keep your passphrase or recovery codes to unlock again.' : '')
@@ -1966,7 +1966,7 @@ async function offerRecovery(list) {
   box.hidden = false;
   $('recover-save').onclick = async () => {
     if (await confirmExport())
-      download(`natino-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      download(`maki-backup-${new Date().toISOString().slice(0, 10)}.json`,
         JSON.stringify([...store.notes.values()].map(store.plain), null, 2), 'application/json');
   };
   $('recover-keep').onclick = () => (box.hidden = true);
@@ -2128,7 +2128,7 @@ async function drainShared() {
         await session.alone(() => session.finishCleanup(sync.retryCacheClear));
         location.replace(location.pathname);
       } catch {
-        cleanupScreen('Sign-out cleanup is incomplete. Close other Natino tabs, reconnect and reload to retry.');
+        cleanupScreen('Sign-out cleanup is incomplete. Close other Maki tabs, reconnect and reload to retry.');
       }
       return;
     }

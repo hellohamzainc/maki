@@ -11,7 +11,7 @@ pub const ROOT: &str = concat!(env!("HOME"), "/Natino Claude");
 const IN: &str = ".natino.in";
 pub const MAX_REPLY: u64 = 6_100_000;
 type Result<T> = std::result::Result<T, &'static str>;
-const DENY: &str = "Claude folder unavailable. Open and unlock Natino and enable read access.";
+const DENY: &str = "Claude folder unavailable. Open and unlock Maki and enable read access.";
 
 pub fn valid_key(s: &str) -> bool {
     s.len() == 32 && s.bytes().all(|c| c.is_ascii_hexdigit())
@@ -40,7 +40,7 @@ impl Pipe {
         if !control(name) { return Err(DENY); }
         let name = CString::new(name).map_err(|_| DENY)?;
         let fd = dir.as_raw_fd();
-        // Resolve lazily so the rest of Natino still launches on pre-13 macOS.
+        // Resolve lazily so the rest of Maki still launches on pre-13 macOS.
         let mkfifo = unsafe { libc::dlsym(libc::RTLD_DEFAULT, b"mkfifoat\0".as_ptr().cast()) };
         if mkfifo.is_null() { return Err("Claude read access needs macOS 13 or later."); }
         let make: unsafe extern "C" fn(libc::c_int, *const libc::c_char, libc::mode_t) -> libc::c_int =

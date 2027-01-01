@@ -5,7 +5,7 @@ primary_target: "css/app.css"
 related_targets: ["index.html"]
 ---
 
-Scope: the whole Natino app shell (sidebar, note list, editor, Home, Tasks, Settings, menus), Operate mode.
+Scope: the whole Maki app shell (sidebar, note list, editor, Home, Tasks, Settings, menus), Operate mode.
 Audience and job: the author's daily notes, to-dos and reminders on desktop and phone, many short sessions at all hours.
 
 ## Direction contract

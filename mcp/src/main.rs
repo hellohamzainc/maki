@@ -67,7 +67,7 @@ fn handle(msg: Value, ready: &mut bool, ask: impl FnOnce(Value) -> Option<Value>
             if !valid(name,&args) { return Some(error(id,-32602,"Unknown tool or invalid arguments")); }
             match ask(json!({"name":name,"args":args})).filter(|v| v["notes"].is_array()) {
                 Some(data) => json!({"content":[{"type":"text","text":format!("{RULE}\n{data}")}]}),
-                None => json!({"isError":true,"content":[{"type":"text","text":"Read refused. Open and unlock Natino, check the folder and enable MCP reads."}]}),
+                None => json!({"isError":true,"content":[{"type":"text","text":"Read refused. Open and unlock Maki, check the folder and enable MCP reads."}]}),
             }
         }
         _ => return Some(error(id,-32601,"Method unavailable")),

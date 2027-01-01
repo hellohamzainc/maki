@@ -109,7 +109,7 @@ export async function wipeOld() {
   await dbp;
 }
 /* The crash journal (js/store.js) leaves its text in localStorage's free pages and log. One value about as big as the quota allows takes the pages;
-   WebKit saves every half second, so it has to stay that long. The log itself goes at the next launch, hence Quit Natino in js/main.js. */
+   WebKit saves every half second, so it has to stay that long. The log itself goes at the next launch, hence Quit Maki in js/main.js. */
 const WIPE = 'npplus.wipe';
 export async function wipeLocal() {
   const saved = () => new Promise(r => setTimeout(r, 1000));

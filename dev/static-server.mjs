@@ -59,7 +59,7 @@ createServer(async (req, res) => {
     send(res, 404, 'Not found');
   }
 }).listen(PORT, HOST, () => {
-  console.log(`Natino dev server on http://localhost:${PORT}`);
+  console.log(`Maki dev server on http://localhost:${PORT}`);
 });
 
 function send(res, code, body) {

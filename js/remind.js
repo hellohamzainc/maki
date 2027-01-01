@@ -304,12 +304,12 @@ async function notify(r) {
   const T = window.__TAURI__;
   try {
     if (T?.notification) {
-      if (await T.notification.isPermissionGranted() || (await T.notification.requestPermission()) === 'granted') T.notification.sendNotification({ title: r.text, body: r.text === r.title ? 'Natino reminder' : r.title });
+      if (await T.notification.isPermissionGranted() || (await T.notification.requestPermission()) === 'granted') T.notification.sendNotification({ title: r.text, body: r.text === r.title ? 'Maki reminder' : r.title });
       return;
     }
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker?.getRegistration();
-    const opts = { body: r.text === r.title ? 'Natino reminder' : r.title, tag: r.key, data: { id: r.id } };
+    const opts = { body: r.text === r.title ? 'Maki reminder' : r.title, tag: r.key, data: { id: r.id } };
     if (reg) return reg.showNotification(r.text, opts);
     new Notification(r.text, opts).onclick = () => { focus(); ui.openNote(r.id); };
   } catch (e) { console.error(e); }

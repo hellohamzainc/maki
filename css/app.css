@@ -3531,5 +3531,6 @@ html:not(#z#z#z#z#z#z) #tidy.page .ty-list { padding: 0 max(17px, calc((100% - 7
 #app.booting .nudge { visibility: hidden; }
 
 /* Claude folder panel (Settings, Files). */
-#claude-events { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; padding: 10px; font: 12px/1.6 monospace; }
+#claude-events, #log-view { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; padding: 10px; font: 12px/1.6 monospace; }
+#log-view { max-height: 22rem; user-select: text; -webkit-user-select: text; }
 #claude-panel .vnote { font-size: 13px; line-height: 1.5; margin: 8px 0 14px; }

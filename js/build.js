@@ -1,2 +1,2 @@
-export const BUILD = 254;
-export const CHANGE = 'Maki is its own app now, with a new name and logo';
+export const BUILD = 255;
+export const CHANGE = 'An error log in Settings › About, quit works at once again, and imports say what they leave out';

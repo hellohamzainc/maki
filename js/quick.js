@@ -1,3 +1,5 @@
+import './log.js';
+
 const DRAFT = 'npplus.quick-draft';
 const T = window.__TAURI__;
 const ta = document.getElementById('qn');

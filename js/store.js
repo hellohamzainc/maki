@@ -79,18 +79,21 @@ function head(body, media) {
   }
   return '';
 }
-export const titleOf = body => head(body).replace(ICON_RE, '').trim().slice(0, 120) || 'Untitled';
-export const mediaTitle = body => head(body, true).replace(ICON_RE, '').trim().slice(0, 120);
+// A cut never leaves half an emoji behind.
+export const cut = (s, n) => s.length <= n ? s : s.slice(0, /[\uD800-\uDBFF]/.test(s[n - 1]) ? n - 1 : n);
+export const titleOf = body => cut(head(body).replace(ICON_RE, '').trim(), 120) || 'Untitled';
+export const mediaTitle = body => cut(head(body, true).replace(ICON_RE, '').trim(), 120);
 export const iconOf = body => ICON_RE.exec(head(body))?.[1] || '';
 
 const num = (v, d) => (Number.isFinite(v) ? v : d);
 const MAX_TIME = 8.64e15;
+const made = v => Number.isFinite(v) && v >= 0 && v <= MAX_TIME ? v : Date.now();
 const tick = n => Math.max(Date.now(), (n.updated || 0) + 1);
 export const folderOf = f => typeof f === 'string'
-  ? f.split('/').map(x => x.replace(/[\u0000-\u001f\\]/g, '').trim()).filter(Boolean).join('/').slice(0, 200) : '';
+  ? cut(f.split('/').map(x => x.replace(/[\u0000-\u001f\\]/g, '').trim()).filter(Boolean).join('/'), 200).replace(/[\s/]+$/, '') : '';
 export const clean = r => r && typeof r === 'object' && typeof r.body === 'string' && typeof r.id === 'string' && /^[\w-]{1,64}$/.test(r.id)
   ? { id: r.id, body: r.body, pinned: r.pinned === true, color: typeof r.color === 'string' && /^#?[\w-]{1,24}$/.test(r.color) ? r.color : null,
-      folder: folderOf(r.folder), created: num(r.created, Date.now()), updated: Math.min(num(r.updated, 0), MAX_TIME), rev: Math.max(1, num(r.rev, 1) | 0), deleted: r.deleted === true }
+      folder: folderOf(r.folder), created: made(r.created), updated: Math.min(Math.max(num(r.updated, 0), 0), MAX_TIME), rev: Math.max(1, num(r.rev, 1) | 0), deleted: r.deleted === true }
   : null;
 
 export function create(patch = {}) {

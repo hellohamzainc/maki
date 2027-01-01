@@ -1,3 +1,4 @@
+import { native } from './log.js';
 import * as idb from './idb.js';
 import * as store from './store.js';
 import * as history from './history.js';
@@ -19,7 +20,7 @@ const hash = s => {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 };
 export const safe = s => {
-  const t = s.replace(/[<>:"/\\|?*\u0000-\u001f#^[\]]/g, '-').slice(0, 100).replace(/^[.\s]+|[.\s]+$/g, '') || 'Untitled';
+  const t = store.cut(s.replace(/[<>:"/\\|?*\u0000-\u001f#^[\]]/g, '-'), 100).replace(/^[.\s]+|[.\s]+$/g, '') || 'Untitled';
   return RESERVED.test(t) ? t + '_' : t;
 };
 const dirOf = n => n.folder ? n.folder.split('/').map(safe).join('/') + '/' : '';
@@ -43,11 +44,11 @@ const split = p => { const a = p.split('/'); return [a.slice(0, -1), a.at(-1)]; 
 const dir = async (parts, create = false) => { let d = st.handle; for (const x of parts) d = await d.getDirectoryHandle(x, { create }); return d; };
 const decode = async f => new TextDecoder('utf-8', { ignoreBOM: true }).decode(await f.arrayBuffer());
 const io = T ? {
-  scan: () => T.core.invoke('vault_scan'),
-  read: path => T.core.invoke('vault_read', { path }),
-  write: (path, text, expect) => T.core.invoke('vault_write', { path, text, expect }),
-  move: (from, to) => T.core.invoke('vault_move', { from, to }),
-  remove: path => T.core.invoke('vault_remove', { path }),
+  scan: () => native('vault_scan'),
+  read: path => native('vault_read', { path }),
+  write: (path, text, expect) => native('vault_write', { path, text, expect }),
+  move: (from, to) => native('vault_move', { from, to }),
+  remove: path => native('vault_remove', { path }),
 } : {
   async scan() {
     const res = [];
@@ -140,7 +141,7 @@ async function scan() {
     const name = stem(f.p), renamed = name !== stem(e.p), patch = { folder: store.folderOf(parent(f.p)) };
     Object.assign(e, { p: f.p, m: f.m, s: f.s });
     if (renamed && safe(n.title) !== name) {
-      if (e.head || /^# /.test(n.body)) patch.body = n.body.replace(/^# [^\n]*/, `# ${name}`);
+      if (e.head || /^# /.test(n.body)) patch.body = n.body.replace(/^# [^\n]*/, () => `# ${name}`);
       else { e.head = true; patch.body = `# ${name}\n\n${n.body}`; }
     }
     adopt(n, patch);
@@ -293,7 +294,7 @@ export async function start() {
   if (started) return kick(0, true);
   started = true;
   st = await idb.getMeta(KEY).catch(() => null) || null;
-  if (st && T && !(await T.core.invoke('vault_root'))) err = 'The folder was moved or deleted. Choose it again.';
+  if (st && T && !(await native('vault_root'))) err = 'The folder was moved or deleted. Choose it again.';
   navigator.locks?.request('maki-mirror', () => { lead = true; kick(0, true); return new Promise(() => {}); });
   setInterval(() => !document.hidden && kick(0, true), T ? 4000 : 10000);
   addEventListener('focus', () => kick(0, true));
@@ -304,7 +305,7 @@ export async function start() {
 export async function choose() {
   let next;
   if (T) {
-    const root = await T.core.invoke('vault_pick');
+    const root = await native('vault_pick');
     if (!root) return false;
     next = { name: root };
   } else {
@@ -332,7 +333,7 @@ export async function grant() {
 }
 
 export async function stop() {
-  if (T) await T.core.invoke('vault_forget');
+  if (T) await native('vault_forget');
   st = null;
   err = '';
   need = false;

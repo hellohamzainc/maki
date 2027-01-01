@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 use crate::{mdvault, scope};
 
-use crate::claude_pipe::{self, ROOT, Server};
+use crate::claude_pipe::{self, root, Server};
 const LIMIT: u64 = 1_000_000;
 const LOST: &str = "Claude folder moved, replaced or unavailable. Restore it and retry.";
 const CHANGED: &str = "File changed during sync. Retry to merge.";
@@ -17,7 +17,7 @@ type Result<T> = std::result::Result<T, String>;
 
 pub fn overlaps(path: &Path) -> bool {
     let p = PathBuf::from(path.to_string_lossy().to_lowercase());
-    let root = PathBuf::from(ROOT.to_lowercase());
+    let root = PathBuf::from(root().to_string_lossy().to_lowercase());
     p.starts_with(&root) || root.starts_with(&p)
 }
 
@@ -142,12 +142,12 @@ fn config(app: &AppHandle) -> Result<PathBuf> {
 }
 
 fn open(app: &AppHandle, pick: bool, expected: &str) -> Result<String> {
-    let root = Path::new(ROOT);
+    let root = root();
     let config = config(app)?;
     let grant = if pick {
         let chosen = app.dialog().file().set_title("Choose the empty Maki Claude folder in your home folder")
             .blocking_pick_folder().ok_or("Cancelled")?.into_path().map_err(|_| LOST)?;
-        if chosen != root { return Err(format!("Choose only {ROOT}")); }
+        if chosen != root { return Err(format!("Choose only {}", root.display())); }
         None
     } else {
         let bytes = fs::read(&config).map_err(|_| LOST)?;
@@ -252,10 +252,10 @@ mod tests {
 
     #[test]
     fn catches_wrong_folder_and_racing_edits_and_checks_both_mirror_directions() {
-        assert!(overlaps(Path::new(ROOT)));
-        assert!(overlaps(Path::new(ROOT).parent().unwrap()));
-        assert!(overlaps(&Path::new(ROOT).join("child")));
-        assert!(!overlaps(Path::new("/Volumes/Work/Organized/02_Personal/Other")));
+        assert!(overlaps(root()));
+        assert!(overlaps(root().parent().unwrap()));
+        assert!(overlaps(&root().join("child")));
+        assert!(!overlaps(Path::new("/Volumes/Other/Notes")));
         let base = std::env::temp_dir().canonicalize().unwrap().join(uuid::Uuid::new_v4().to_string());
         let root = base.join("share");
         fs::create_dir_all(&root).unwrap();

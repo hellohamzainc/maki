@@ -88,7 +88,7 @@ function build() {
   };
   const hue = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7), first = new Map();
   for (const n of live) {
-    const t = n.tags.find(x => x !== 'test-note') || n.tags[0];
+    const t = n.tags[0];
     place(n.id, n.title, 'note').c = t ? `hsl(${hue(t)} 58% 55%)` : '';
     if (t) first.set(t, (first.get(t) || 0) + 1);
   }

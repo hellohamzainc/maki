@@ -17,6 +17,7 @@ use tauri_plugin_opener::OpenerExt;
 
 mod auth;
 mod defaults;
+mod logs;
 mod mdvault;
 mod document;
 #[cfg(target_os = "macos")]
@@ -136,7 +137,7 @@ impl Allowed {
       let list: Vec<_> = self.paths.lock().unwrap().iter().cloned().collect();
       let _ = std::fs::create_dir_all(file.parent().unwrap_or(file));
       if let Ok(json) = serde_json::to_string(&list) {
-        let _ = mdvault::write_atomic(file, &json);
+        if let Err(e) = mdvault::write_atomic(file, &json) { logs::write("ERROR", "opened files", &e); }
       }
     }
   }
@@ -430,8 +431,9 @@ pub fn run() {
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_global_shortcut::Builder::new().build())
     .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
-    .invoke_handler(tauri::generate_handler![claude_folder::claude_folder, auth_start, auth_cancel, set_quick_shortcut, quit_app, app_ready, set_tray_recent, open_note_window, take_opened, pick_files, save_file, export_document, forget_file, set_auth_host, defaults::default_apps, defaults::set_default_apps, mdvault::vault_pick, mdvault::vault_root, mdvault::vault_forget, mdvault::vault_scan, mdvault::vault_read, mdvault::vault_write, mdvault::vault_move, mdvault::vault_remove])
+    .invoke_handler(tauri::generate_handler![claude_folder::claude_folder, auth_start, auth_cancel, set_quick_shortcut, quit_app, app_ready, set_tray_recent, open_note_window, take_opened, pick_files, save_file, export_document, forget_file, set_auth_host, defaults::default_apps, defaults::set_default_apps, mdvault::vault_pick, mdvault::vault_root, mdvault::vault_forget, mdvault::vault_scan, mdvault::vault_read, mdvault::vault_write, mdvault::vault_move, mdvault::vault_remove, logs::log_write, logs::log_read, logs::log_clear, logs::log_show])
     .setup(|app| {
+      logs::start(app.handle());
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()

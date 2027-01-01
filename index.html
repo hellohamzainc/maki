@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/basecoat.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/log.js">
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/ui.js">
 <link rel="modulepreload" href="js/store.js">
@@ -813,6 +814,12 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
           <section class="sinfo"><h3>Refresh app files</h3><p>Downloads all of Maki again and reloads, if something looks out of date. Your notes, settings and sign-in stay.</p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="update-fresh" id="upd-fresh">Refresh</button></aside>
         </div>
+        <div class="sgroup">Error log</div>
+        <div class="srow item" data-size="sm">
+          <section class="sinfo"><h3>What went wrong</h3><p>Errors, freezes and crashes, with what happened just before. Kept on this device. Note text, titles and keys are left out.</p></section>
+          <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="log">View</button><button class="btn" data-size="sm" data-variant="outline" data-run="log-copy">Copy</button><button class="btn" data-size="sm" data-variant="outline" data-run="log-save">Save…</button><button class="btn" data-size="sm" data-variant="outline" data-run="log-show" id="log-show" hidden>Show files</button><button class="btn" data-size="sm" data-variant="outline" data-run="log-clear">Clear</button></aside>
+        </div>
+        <pre id="log-view" tabindex="0" hidden></pre>
         <div class="sgroup">Your notes</div>
         <div class="srow item" data-size="sm"><section class="sinfo"><h3>Notes</h3></section><aside class="sctl"><span class="sval" id="about-notes"></span></aside></div>
         <div class="srow item" data-size="sm"><section class="sinfo"><h3>In trash</h3></section><aside class="sctl"><span class="sval" id="about-trash"></span></aside></div>
@@ -821,10 +828,6 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
         <div class="srow item adv" data-size="sm">
           <section class="sinfo"><h3>Search index</h3><p id="set-index"></p></section>
           <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="reindex">Rebuild</button></aside>
-        </div>
-        <div class="srow item adv" data-size="sm">
-          <section class="sinfo"><h3>Test notes</h3><p>Adds 100 generated notes to a “Test notes” folder, tagged #test-note, for search and scroll testing. Remove only touches those.</p></section>
-          <aside class="sctl"><button class="btn" data-size="sm" data-variant="outline" data-run="seed-test">Generate</button><button class="btn" data-size="sm" data-variant="outline" data-run="clear-test">Remove</button></aside>
         </div>
       </div>
       <p id="set-none" class="set-none" hidden>No setting matches. Try one word, like spelling, theme or shortcut.</p>
@@ -1216,6 +1219,7 @@ Use [[wiki links]] to connect notes, #tags to group them."></textarea></div>
 
 <div id="toast" class="toast" hidden></div>
 
+<script type="module" src="js/log.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

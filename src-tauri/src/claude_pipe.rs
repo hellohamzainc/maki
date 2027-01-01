@@ -1,13 +1,27 @@
 // Local transport shared with the stand-alone stdio helper. Requests fit in
 // one PIPE_BUF write. Replies each have their own unpredictable, short-lived FIFO.
 use std::{
-    ffi::CString, fs::{File, OpenOptions}, io::{Read, Write, ErrorKind},
-    os::{fd::{AsRawFd, FromRawFd}, unix::fs::{MetadataExt, FileTypeExt, OpenOptionsExt}},
-    path::Path, thread::sleep, time::{Duration, Instant},
+    ffi::{CStr, CString}, fs::{File, OpenOptions}, io::{Read, Write, ErrorKind},
+    os::{fd::{AsRawFd, FromRawFd}, unix::ffi::OsStrExt, unix::fs::{MetadataExt, FileTypeExt, OpenOptionsExt}},
+    path::{Path, PathBuf}, thread::sleep, time::{Duration, Instant},
 };
 use serde_json::Value;
 
-pub const ROOT: &str = concat!(env!("HOME"), "/Maki Claude");
+
+// The account's own home, asked for while running. $HOME points into the container in the sandboxed app.
+pub fn root() -> &'static Path {
+    static ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| {
+        let mut entry: libc::passwd = unsafe { std::mem::zeroed() };
+        let mut found = std::ptr::null_mut();
+        let mut buf = [0; 4096];
+        // With no account entry the path does not exist, and sharing stays off.
+        let ok = unsafe { libc::getpwuid_r(libc::geteuid(), &mut entry, buf.as_mut_ptr(), buf.len(), &mut found) } == 0
+            && !found.is_null() && !entry.pw_dir.is_null();
+        let home = if ok { unsafe { CStr::from_ptr(entry.pw_dir) }.to_bytes() } else { b"/var/empty" };
+        Path::new(std::ffi::OsStr::from_bytes(home)).join("Maki Claude")
+    })
+}
 const IN: &str = ".maki.in";
 pub const MAX_REPLY: u64 = 6_100_000;
 type Result<T> = std::result::Result<T, &'static str>;
@@ -126,9 +140,8 @@ impl Server {
             return Ok(None);
         };
         let line: Vec<_> = self.buffer.drain(..=end).collect();
-        let packet: Value = serde_json::from_slice(&line).map_err(|_| DENY)?;
-        if !valid_key(packet["key"].as_str().unwrap_or("")) { return Err(DENY); }
-        Ok(Some(packet))
+        // Any program of this user can write here. Bad lines are dropped, or one of them would end reading for everyone.
+        Ok(serde_json::from_slice::<Value>(&line).ok().filter(|p| valid_key(p["key"].as_str().unwrap_or(""))))
     }
 
     pub fn reply(&self, key: &str, data: &Value) -> Result<()> {
@@ -154,6 +167,12 @@ mod tests {
     use super::*;
     use serde_json::json;
     #[test]
+    fn root_is_in_this_users_real_home() {
+        assert!(root().is_absolute() && root().ends_with("Maki Claude"));
+        assert!(root().parent().unwrap().is_dir());
+    }
+
+    #[test]
     fn pipe_roundtrip_closes_and_rejects_regular_files_and_links() {
         let path = std::env::temp_dir().canonicalize().unwrap().join(uuid::Uuid::new_v4().to_string());
         std::fs::create_dir(&path).unwrap();
@@ -171,6 +190,12 @@ mod tests {
         let sample = json!({"data":"invented".repeat(30000)});
         server.reply(packet["key"].as_str().unwrap(), &sample).unwrap();
         assert_eq!(peer.join().unwrap().unwrap(), sample);
+        let mut raw = Pipe::open(&dir, IN, false).unwrap();
+        let good = json!({"key":"a".repeat(32),"request":{"name":"list_notes"}});
+        raw.file.write_all(format!("not json\n{{\"key\":\"../x\"}}\n[1]\n{good}\n").as_bytes()).unwrap();
+        for _ in 0..3 { assert_eq!(server.receive().unwrap(), None); }
+        assert_eq!(server.receive().unwrap(), Some(good));
+        drop(raw);
         drop(server);
         assert!(ask(&dir,json!({})).is_err());
         assert_eq!(std::fs::read_dir(&path).unwrap().count(),0);

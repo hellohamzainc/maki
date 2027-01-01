@@ -574,7 +574,7 @@ async function handle(cmd, id) {
       obToasted();
       break;
     case 'update':
-      desktop.on ? desktop.checkUpdate(true) : update.update();
+      desktop.on ? ui.toast('This app doesn’t update itself yet. Install a new build.') : update.update();
       break;
     case 'update-fresh':
       if (!desktop.on) update.update(true);

@@ -428,8 +428,6 @@ pub fn run() {
     .plugin(tauri_plugin_notification::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
-    .plugin(tauri_plugin_updater::Builder::new().build())
-    .plugin(tauri_plugin_process::init())
     .plugin(tauri_plugin_global_shortcut::Builder::new().build())
     .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
     .invoke_handler(tauri::generate_handler![claude_folder::claude_folder, auth_start, auth_cancel, set_quick_shortcut, quit_app, app_ready, set_tray_recent, open_note_window, take_opened, pick_files, save_file, export_document, forget_file, set_auth_host, defaults::default_apps, defaults::set_default_apps, mdvault::vault_pick, mdvault::vault_root, mdvault::vault_forget, mdvault::vault_scan, mdvault::vault_read, mdvault::vault_write, mdvault::vault_move, mdvault::vault_remove])

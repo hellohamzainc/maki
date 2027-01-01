@@ -61,7 +61,7 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
   ui.setKeysHook(registerQuick);
   registerQuick();
   $('desk-nav').hidden = false;
-  $('upd-check').hidden = mac;
+  $('upd-check').hidden = true;
   $('upd-fresh-row').hidden = true;
   $('desk-tray').onclick = () => { setPref('tray', !prefs().tray); paint(); };
   $('desk-autostart').onclick = async () => {
@@ -95,12 +95,8 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
     e.preventDefault();
     if (e.timeStamp - wheelAt > 150) wheelAt = e.timeStamp, zoom(e.deltaY < 0 ? 1 : -1);
   }, { passive: false });
-  T.app.getVersion().then(v => ($('desk-version').textContent = mac ? `Version ${v} · install a new build to update.` : `Version ${v} · checks for updates each time it starts.`)).catch(() => {});
+  T.app.getVersion().then(v => ($('desk-version').textContent = `Version ${v} · install a new build to update.`)).catch(() => {});
   paint();
-  if (!mac) {
-    setTimeout(checkUpdate, 5000);
-    setInterval(checkUpdate, 6 * 36e5);
-  }
   requestAnimationFrame(() => requestAnimationFrame(ready));
 }
 
@@ -169,58 +165,6 @@ export function googleToken(config) {
       reject(Object.assign(new Error('Sign-in cancelled.'), { code: 'auth/cancelled-popup-request' }));
     };
   });
-}
-
-let pending = null, fetching = false;
-const SETUP = 'https://github.com/hellohamzainc/natino-releases/releases/latest/download/Natino-setup.exe';
-
-async function install(u) {
-  try { return await u.install(); } catch (e) {
-    console.error(e);
-    pending = null;
-    const fresh = await T.updater.check().catch(() => null);
-    if (!fresh) throw e;
-    await fresh.downloadAndInstall();
-  }
-}
-
-export async function checkUpdate(manual = false) {
-  if (!T) return manual && ui.toast('Updates install in the desktop app');
-  if (/Mac/i.test(navigator.userAgent)) return manual && ui.toast('The Mac app doesn’t update itself yet — install a new build');
-  if (pending) return manual && offer(pending, true);
-  if (fetching) return manual && ui.toast('Already downloading an update…');
-  let u;
-  try { u = await T.updater.check(); } catch { return manual && ui.toast('Could not check for updates'); }
-  if (!u) return manual && ui.toast('Natino is up to date');
-  if (manual) ui.toast(`Downloading Natino ${u.version}, it restarts when that’s done…`, 6000);
-  fetching = true;
-  try { await u.download(); } catch (e) { fetching = false; return manual && ui.toast('Update download failed: ' + (e?.message || e), 6000); }
-  fetching = false;
-  pending = u;
-  offer(u, manual);
-}
-
-function offer(u, now) {
-  const chip = $('upd-chip'), label = chip.querySelector('span');
-  chip.hidden = false;
-  chip.title = `Natino ${u.version} is downloaded. Your notes are saved, then it restarts. It also installs when you quit.`;
-  chip.onclick = async () => {
-    chip.disabled = true;
-    label.textContent = 'Restarting…';
-    await save();
-    try {
-      await install(u);
-      await T.process.relaunch();
-    } catch (e) {
-      pending = null;
-      chip.hidden = true;
-      chip.disabled = false;
-      label.textContent = 'Reload to update';
-      ui.toast('Update failed: ' + (e?.message || e), 12000, { label: 'Get installer', run: () => window.open(SETUP, '_blank', 'noopener') });
-    }
-  };
-  if (now) return chip.click();
-  ui.toast(`Natino ${u.version} is ready`, 20000, { label: 'Reload now', run: () => chip.click() });
 }
 
 let shown = false;

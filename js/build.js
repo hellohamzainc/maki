@@ -1,2 +1,2 @@
-export const BUILD = 252;
-export const CHANGE = 'Sync moved to a new server: sign in again and your notes upload. On a Mac, share one folder with Claude';
+export const BUILD = 253;
+export const CHANGE = 'Natino App is now separate from Natino, with its own app ID and no automatic updates yet';

@@ -2,7 +2,7 @@
   "hosting": {
     "public": "dist",
     "headers": [
-      { "source": "**/@(latest.json|sw.js|index.html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "**/@(sw.js|index.html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       {
         "source": "**",
         "headers": [

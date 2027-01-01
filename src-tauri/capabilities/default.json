@@ -19,9 +19,7 @@
     "core:window:allow-set-focus",
     "core:window:allow-set-title",
     "core:webview:allow-set-webview-zoom",
-    "updater:default",
     "notification:default",
-    "process:allow-restart",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled"

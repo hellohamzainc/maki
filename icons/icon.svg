@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
-<rect width="360" height="360" rx="76" fill="#ff6a3d"/>
-<circle cx="180" cy="180" r="128" fill="#1f1c1b"/>
-<circle cx="180" cy="180" r="101" fill="#fff5e4"/>
-<circle cx="180" cy="180" r="58" fill="#ff6a3d"/>
-<g fill="#1f1c1b"><ellipse cx="161" cy="174" rx="9.5" ry="14"/><ellipse cx="199" cy="174" rx="9.5" ry="14"/></g>
-<g fill="#fff5e4"><circle cx="164" cy="168" r="3.5"/><circle cx="202" cy="168" r="3.5"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<rect width="120" height="120" rx="25" fill="#ff5a36"/>
+<g transform="translate(60 60) scale(.95) translate(-60 -63.5)">
+<path d="M18 91V57a21 21 0 0 1 42 0V91M60 57a21 21 0 0 1 42 0V91" fill="none" stroke="#f8f3e9" stroke-width="12"/>
+<path d="M32.5 91V57a6.5 6.5 0 0 1 13 0V91zM74.5 91V57a6.5 6.5 0 0 1 13 0V91z" fill="#15171a"/>
+</g>
 </svg>

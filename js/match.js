@@ -1,6 +1,7 @@
 import * as store from './store.js';
 import * as history from './history.js';
 import { merge, common, hasConflict } from './merge.js';
+import * as spaces from './spaces.js';
 
 const key = s => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '');
 const COPY = /(?:[ _-]+copy)?(?:[ _-]+\d+|[ _-]*\(\d+\))?$/i;
@@ -114,6 +115,9 @@ export function copies(notes, group = () => '') {
   }
   return out;
 }
+
+// The copies among your own notes: not locked, archived, a template or the to-do page, and only within one workspace.
+export const copySets = () => copies(store.live().filter(n => { const m = store.meta(n); return !m.locked && !m.archived && !m.todo && !store.isTemplate(n); }), n => spaces.on() ? spaces.of(n.folder)?.id : '');
 
 const day = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // Merges the copies into one note and returns the ones that went in. It stops at the first conflict: a version has to be picked before more text can join.

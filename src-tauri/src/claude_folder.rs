@@ -145,7 +145,7 @@ fn open(app: &AppHandle, pick: bool, expected: &str) -> Result<String> {
     let root = Path::new(ROOT);
     let config = config(app)?;
     let grant = if pick {
-        let chosen = app.dialog().file().set_title("Choose the empty Natino Claude folder on Work")
+        let chosen = app.dialog().file().set_title("Choose the empty Natino Claude folder in your home folder")
             .blocking_pick_folder().ok_or("Cancelled")?.into_path().map_err(|_| LOST)?;
         if chosen != root { return Err(format!("Choose only {ROOT}")); }
         None

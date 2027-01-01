@@ -27,7 +27,7 @@ Short, frequent sessions: capturing a thought, ticking a to-do, finding an old n
 - Notes with folders, tags, wikilinks, backlinks, a graph, templates, daily notes and workspaces.
 - Tasks with `@remind` dates, repeats and notifications; Home with today's to-dos and a writing streak; Calendar.
 - Split view, tabs, a command palette, version history and snapshots, attachments, sync conflict merging.
-- Fourteen colour schemes plus light and dark; an "original look" toggle keeps the pre-redesign visuals.
+- Five colour schemes (System, Light, Dark, Graphite, Carbon) and a free accent colour.
 - Vanilla ES modules and one stylesheet (`css/app.css`), no build step, no dependencies; fonts self-hosted under SIL OFL.
 
 ## Brand Commitments

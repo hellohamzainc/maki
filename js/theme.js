@@ -49,4 +49,10 @@
   let s = {};
   try { s = JSON.parse(localStorage.getItem('npplus.ui')) || {}; } catch {}
   apply(s.theme, s.accent);
+  // The first paint comes before the app's modules: these give its empty panes the saved widths (#app.booting in css/app.css).
+  const r = document.documentElement, solo = /[?&]solo=/.test(location.search), px = (v, lo, hi) => Math.min(hi, Math.max(lo, +v)) + 'px';
+  r.classList.toggle('boot-no-side', solo || (s.deskSide ?? s.side) === false);
+  r.classList.toggle('boot-no-rail', solo || s.rail !== true);
+  if (+s.sideW) r.style.setProperty('--boot-side', px(s.sideW, 230, 440));
+  if (+s.railW) r.style.setProperty('--boot-rail', px(s.railW, 200, 480));
 })();

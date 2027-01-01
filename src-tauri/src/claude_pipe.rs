@@ -7,7 +7,7 @@ use std::{
 };
 use serde_json::Value;
 
-pub const ROOT: &str = "/Volumes/Work/Organized/02_Personal/Natino Claude";
+pub const ROOT: &str = concat!(env!("HOME"), "/Natino Claude");
 const IN: &str = ".natino.in";
 pub const MAX_REPLY: u64 = 6_100_000;
 type Result<T> = std::result::Result<T, &'static str>;

@@ -1,9 +1,10 @@
 import { bindClaude } from './claude-folder.js';
 import * as session from './browser-session.js';
-import { allNotes } from './idb.js';
+import { allNotes, wipeLocal, wipeOld } from './idb.js';
 import * as spaces from './spaces.js';
 import * as store from './store.js';
 import * as ui from './ui.js';
+import { ICON } from './icons.js';
 import * as sync from './sync.js';
 import * as vault from './crypto.js';
 import * as desktop from './desktop.js';
@@ -15,7 +16,7 @@ import * as attach from './attach.js';
 import * as peer from './peer.js';
 import * as live from './live.js';
 import * as mirror from './mirror.js';
-import { pool, titled as fileText, sameName, fold, adopt, copies, combine } from './match.js';
+import { pool, titled as fileText, sameName, fold, adopt, copySets, combine } from './match.js';
 import { render, setRemoteImages } from './md.js';
 import { BUILD, CHANGE } from './build.js';
 
@@ -48,7 +49,7 @@ Jot anything. Notes save themselves, and every note is plain Markdown underneath
 - Swipe a note right to pin it, left to move it to the trash
 - Long press a note for its menu, and Select to pick several
 - Pull the list down from the top to search notes and commands
-- Tap the title above the list for folders, tags, Archive and Trash
+- Tap Folders above the list for your folders, tags, Archive and Trash
 
 ## In a note
 - Tap the text to type: the toolbar sits above the keyboard, and the keyboard button on its right hides it again
@@ -351,10 +352,7 @@ function importFiles() {
 
 async function mergeCopies() {
   ui.commit();
-  const found = copies(store.live().filter(n => {
-    const m = store.meta(n);
-    return !m.locked && !m.archived && !m.todo && !/^Templates(\/|$)/.test(n.folder);
-  }), n => spaces.on() ? spaces.of(n.folder)?.id : '');
+  const found = copySets();
   if (!found.length) return ui.toast('No duplicate notes found', 4000);
   const places = g => [...new Set([g.into, ...g.rest].map(n => n.folder || 'No folder'))].join(', ');
   const chosen = await ui.modal({
@@ -946,6 +944,10 @@ async function sealLocalData() {
   if (!await store.rewriteAll()) throw new Error('Could not encrypt every local note.');
   await history.reseal(true);
   await attach.reseal(true);
+  await Promise.all([wipeOld(), wipeLocal()]).catch(e => {
+    console.error(e);
+    ui.toast('Notes are encrypted, but old readable text may still be on this disk. Quit and reopen Natino.', 9000);
+  });
   localStorage.removeItem(MIGRATION);
 }
 
@@ -1029,7 +1031,12 @@ function bindVault() {
   };
   vault.onWarning(msg => ui.toast(msg, 6000));
 
-  $('enc-on').onclick = async () => { if (await enableEncryption()) ui.toast('Encryption on'); };
+  // The crash journal's old text sits in WebKit's localStorage log, which only the next launch empties.
+  const finishSealing = async () => {
+    if (desktop.quit && await ui.modal({ title: 'Quit Natino to finish?', note: 'Encryption is on. Text you typed earlier may still be readable in a temporary file until Natino is next opened. Quit now, then open it again.', ok: 'Quit Natino' })) return desktop.quit();
+    ui.toast('Encryption on');
+  };
+  $('enc-on').onclick = async () => { if (await enableEncryption()) finishSealing(); };
 
   $('enc-lock').onclick = () => lockNow();
   $('enc-pk-add').onclick = () => addPasskey(touchy());
@@ -1112,7 +1119,7 @@ async function paintSnaps() {
   const list = await history.list().catch(() => []);
   $('snap-list').innerHTML = list.length ? list.map(s => `<div class="srow item" data-size="sm"><section class="sinfo"><h3>${esc(when(s.at))}</h3><p>${
     [KIND[s.kind] || 'Snapshot', s.label && '“' + esc(s.label) + '”', s.count.toLocaleString() + ' notes' + (s.trash ? ` + ${s.trash.toLocaleString()} in trash` : ''), mb(s.bytes)].filter(Boolean).join(' · ')
-  }</p></section><aside class="sctl snap-acts"><button class="btn" data-size="sm" data-variant="outline" data-snap="restore" data-id="${s.id}">Restore</button><button class="ibtn" data-snap="download" data-id="${s.id}" title="Download as JSON" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg></button><button class="ibtn dgr" data-snap="delete" data-id="${s.id}" title="Delete snapshot" aria-label="Delete snapshot"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l.8 12.2h9.4L17.5 7"/></svg></button></aside></div>`).join('')
+  }</p></section><aside class="sctl snap-acts"><button class="btn" data-size="sm" data-variant="outline" data-snap="restore" data-id="${s.id}">Restore</button><button class="ibtn" data-snap="download" data-id="${s.id}" title="Download as JSON" aria-label="Download">${ICON.down}</button><button class="ibtn dgr" data-snap="delete" data-id="${s.id}" title="Delete snapshot" aria-label="Delete snapshot">${ICON.trash}</button></aside></div>`).join('')
     : '<span class="none">No snapshots yet.</span>';
 }
 
@@ -2214,7 +2221,7 @@ async function drainShared() {
   await hydrate({ seed: !joinedAccount });
   if (obSpace) await ui.setSpaces(true, obSpace.base);
   obToasted();
-  ui.toggleRail(ui.state.rail);
+  ui.toggleRail(ui.state.rail, false);
   const go = new URLSearchParams(location.search).get('go');
   if (go) {
     window.history.replaceState(window.history.state, '', location.pathname);

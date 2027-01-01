@@ -9,13 +9,14 @@ const OFF_KEY = 'npplus.sync-off';
 const OWNER = 'npplus.sync-owner';
 const REJOIN = 'npplus.rejoin';
 const BUILT_IN = {
-  apiKey: 'AIzaSyA7rSfzcL3ic3G5m9yjVYC-7HLSfHcQCzs',
-  authDomain: 'natino-4a22a.firebaseapp.com',
-  projectId: 'natino-4a22a',
-  storageBucket: 'natino-4a22a.firebasestorage.app',
-  messagingSenderId: '1066603691302',
-  appId: '1:1066603691302:web:0ec683519b0fa3a09b15e7',
+  apiKey: 'AIzaSyBWm08cRVC3ePv4iiNCYgfQwuT3IRO1qh8',
+  authDomain: 'natino-app.firebaseapp.com',
+  projectId: 'natino-app',
+  storageBucket: 'natino-app.firebasestorage.app',
+  messagingSenderId: '441639763257',
+  appId: '1:441639763257:web:bcca9efc91dd1e0ee73ce8',
 };
+const SERVER = 'npplus.server';
 const KEYS = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
 
 let fb = null;
@@ -233,8 +234,21 @@ async function sdk() {
   return fb;
 }
 
+// The built-in project changed in build 252. The same person gets a new uid there, which would look like someone else's
+// account and offer to remove this device's notes. Forget the old binding once, so they upload on the next sign-in.
+function moveServer() {
+  if (localStorage.getItem(SERVER) === BUILT_IN.projectId) return;
+  if (builtIn() && localStorage.getItem(OWNER)) {
+    localStorage.removeItem(OWNER);
+    localStorage.removeItem(REJOIN);
+    globalThis.indexedDB?.deleteDatabase?.('firestore/[DEFAULT]/natino-4a22a/main');
+  }
+  localStorage.setItem(SERVER, BUILT_IN.projectId);
+}
+
 export async function start() {
   stop();
+  moveServer();
   if (!enabled()) return report('off', 'Local only');
   if (!leader) return report('on', 'Syncing in another tab');
   const me = run;
@@ -652,7 +666,7 @@ export async function push(notes = []) {
   if (busy) return;
   busy = true;
   let ok = true;
-  const me = run;
+  const me = run, stuck = new Set();
   report('sync', 'Syncing…');
   try {
     const f = await sdk();
@@ -680,7 +694,11 @@ export async function push(notes = []) {
       landed(sent);
       sent.forEach(([p]) => { if (!store.notes.has(p.id) || store.notes.get(p.id).updated === p.updated) unpushed.delete(p.id); });
       if (me !== run) break;
-      for (const d of clash) { unpushed.delete(d.id); await take(d, { clash: true }); }
+      for (const d of clash) {
+        unpushed.delete(d.id);
+        // A copy this device can't open leaves the edit here, so it stays waiting instead of counting as synced.
+        if (await take(d, { clash: true })) { stuck.add(d.id); unpushed.add(d.id); }
+      }
     }
     });
   } catch (err) {
@@ -691,7 +709,10 @@ export async function push(notes = []) {
     retry = setTimeout(() => { push(); removeRemote([...graves.keys()]); }, 30000);
   }
   busy = false;
-  if (ok) unpushed.size ? push() : synced();
+  if (!ok) return;
+  if (stuck.size && [...unpushed].every(id => stuck.has(id)))
+    return report('err', vault.isEnabled() ? stuck.size + ' note' + (stuck.size === 1 ? '' : 's') + ' could not be opened' : 'Not synced · reload to unlock');
+  unpushed.size ? push() : synced();
 }
 
 export function wire() {

@@ -1,6 +1,9 @@
 import * as remind from './remind.js';
 import * as store from './store.js';
+import { ICON, SHAPES, icon } from './icons.js';
 import * as search from './search.js';
+import * as tidy from './tidy.js';
+import { copySets } from './match.js';
 import * as live from './live.js';
 import { apply as applyFormat } from './format.js';
 import { diff, marker, hasConflict } from './merge.js';
@@ -11,6 +14,7 @@ import * as files from './files.js';
 import * as pick from './pick.js';
 import * as spaces from './spaces.js';
 import * as peer from './peer.js';
+import * as reminders from './reminders.js';
 import { BUILD, CHANGE } from './build.js';
 
 const $ = id => document.getElementById(id);
@@ -42,11 +46,9 @@ export const state = {
   rail: false, side: true, theme: 'light', accent: 'vermilion', clock: true, homeTab: true, modeBtns: false, status: false, details: true, solidNew: false, serifTitles: false, round: false, reuse: true, size: 16, face: 'sans', spacing: 'normal', smart: true, autofix: true,
   dense: 'standard', sort: 'edited', dir: 'desc', group: 'edited', pinTop: true,
   keys: { preset: 'web', custom: {} }, split: null, wrap: true, lines: false, start: 'tabs', sideW: 300, railW: 0, newTpl: '', newDir: '', dailyTpl: 'auto', dailyDir: 'Daily',
-  due: { at: 'bottom', look: 'compact', n: 3, days: 3, late: true, note: false }, fsort: 'az', forder: [], pinDirs: [], pinOrder: [],
+  fsort: 'az', forder: [], pinDirs: [], pinOrder: [],
 };
 
-const LOOKS = [['compact', 'Compact'], ['normal', 'Normal'], ['soft', 'Soft'], ['outline', 'Outline'], ['card', 'Card'], ['bold', 'Bold'], ['pills', 'Pills'], ['stripe', 'Stripe']];
-const DUE = { at: ['bottom', 'top', 'off'], look: LOOKS.map(l => l[0]), n: [3, 5, 8, 12], days: [0, 1, 3, 7] };
 export const STARTS = { tabs: 'Tabs you left open', recent: 'Last edited note', list: 'All notes', blank: 'Home' };
 
 const DESKTOP = !!window.__TAURI__;
@@ -89,6 +91,7 @@ export const ACTIONS = [
   ['home', 'Home', 'Alt+Shift+H', 'Alt+Shift+H'],
   ['tasks', 'Tasks', 'Alt+Shift+D', 'Alt+Shift+D'],
   ['calendar', 'Calendar', 'Alt+Shift+C', 'Alt+Shift+C'],
+  ['tidy', 'Tidy up', '', ''],
   ['move-note', 'Move note to a folder', 'Ctrl+Shift+M', 'Alt+Shift+M'],
   ['label-note', 'Color label', 'Ctrl+Shift+L', 'Alt+Shift+L'],
   ['tag-note', 'Add a tag', 'Ctrl+Shift+3', 'Alt+Shift+3'],
@@ -108,7 +111,7 @@ export const wsKeys = () => wsMods() && keyText(wsMods() + '1–9');
 export const keymap = () => Object.fromEntries(ACTIONS.map(([id, , d, w]) => [id, state.keys.custom[id] ?? (state.keys.preset === 'web' ? w : d)]));
 const kb = id => keymap()[id] ? keymap()[id].split(/\+(?!$)/) : undefined;
 const keyHint = (label, id) => keymap()[id] ? `${label} (${keyText(keymap()[id])})` : label;
-const SYNCED = ['theme', 'accent', 'mode', 'clock', 'homeTab', 'modeBtns', 'status', 'size', 'face', 'spacing', 'smart', 'autofix', 'sink', 'dense', 'sort', 'dir', 'group', 'pinTop', 'keys', 'wrap', 'lines', 'start', 'newTpl', 'newDir', 'dailyTpl', 'dailyDir', 'typewriter', 'details', 'solidNew', 'serifTitles', 'round', 'reuse', 'spell', 'spellLang', 'ignore', 'saved', 'due', 'fsort', 'forder', 'pinDirs', 'pinOrder'];
+const SYNCED = ['theme', 'accent', 'mode', 'clock', 'homeTab', 'modeBtns', 'status', 'size', 'face', 'spacing', 'smart', 'autofix', 'sink', 'dense', 'sort', 'dir', 'group', 'pinTop', 'keys', 'wrap', 'lines', 'start', 'newTpl', 'newDir', 'dailyTpl', 'dailyDir', 'typewriter', 'details', 'solidNew', 'serifTitles', 'round', 'reuse', 'spell', 'spellLang', 'ignore', 'saved', 'fsort', 'forder', 'pinDirs', 'pinOrder'];
 let onPrefs = () => {};
 let onKeys = () => {};
 export const setPrefsHook = fn => (onPrefs = fn);
@@ -152,94 +155,10 @@ const SORTS = {
 const GROUPS = { none: 'None', edited: 'Edited', created: 'Created', tag: 'Tag', folder: 'Folder' };
 const FSORTS = { az: 'Name A→Z', za: 'Name Z→A', count: 'Most notes', recent: 'Recently edited', custom: 'Custom order' };
 
-const SVG = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
-const GEAR = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
-const ICON = {
-  note: SVG('<path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/>'),
-  plus: SVG('<path d="M12 5v14M5 12h14"/>'),
-  search: SVG('<circle cx="11" cy="11" r="6.5"/><path d="M19.5 19.5l-3.6-3.6"/>'),
-  star: SVG('<path d="M12 3.2l2.6 5.5 6 .85-4.35 4.2 1.03 5.95L12 16.9l-5.28 2.8 1.03-5.95L3.4 9.55l6-.85z"/>'),
-  more: SVG('<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>'),
-  trash: SVG('<path d="M4 7h16M9.5 7V5h5v2M6.5 7l.8 12.2h9.4L17.5 7"/>'),
-  down: SVG('<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>'),
-  up: SVG('<path d="M12 15V4M8 8l4-4 4 4M5 20h14"/>'),
-  side: SVG('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/>'),
-  rail: SVG('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/>'),
-  theme: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor" stroke="none"/>'),
-  live: SVG('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>'),
-  source: SVG('<path d="M9 7.5L4.5 12 9 16.5M15 7.5L19.5 12 15 16.5"/>'),
-  focus: SVG('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
-  list: SVG('<path d="M4 7h16M4 12h16M4 17h9"/>'),
-  sync: SVG('<path d="M4 12a8 8 0 0113.7-5.6M20 12a8 8 0 01-13.7 5.6"/><path d="M17.5 3.2v3.6h-3.6M6.5 20.8v-3.6h3.6"/>'),
-  gear: SVG(GEAR),
-  copy: SVG('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8"/>'),
-  link: SVG('<path d="M10.5 13.5a4 4 0 006 .5l2.5-2.5a4.2 4.2 0 00-6-6L11.8 6.7"/><path d="M13.5 10.5a4 4 0 00-6-.5L5 12.5a4.2 4.2 0 006 6l1.2-1.2"/>'),
-  x: SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
-  folder: SVG('<path d="M3 7.2A3.2 3.2 0 016.2 4h2.1c.9 0 1.7.3 2.3.9l.6.5c.5.5 1.2.7 1.9.7h4.7A3.2 3.2 0 0121 9.3V17a3.2 3.2 0 01-3.2 3.2H6.2A3.2 3.2 0 013 17zM3 11.1h18"/>'),
-  lock: SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'),
-  edit: SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
-  restore: SVG('<path d="M9 7L4.5 11.5 9 16"/><path d="M4.5 11.5h9.5a5.5 5.5 0 010 11H11"/>'),
-  cal: SVG('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/>'),
-  go: SVG('<path d="M8 16L16.5 7.5M9.5 7.5h7v7"/>'),
-  bell: SVG('<path d="M6.5 16.5V11a5.5 5.5 0 0111 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2.2 2.2 0 004 0"/>'),
-  text: SVG('<path d="M5.5 6h13M12 6v13"/>'),
-  h: SVG('<path d="M6 5v14M17 5v14M6 12h11"/>'),
-  bold: SVG('<path d="M7 5h5.5a3.5 3.5 0 010 7H7zM7 12h6.5a3.5 3.5 0 010 7H7z"/>'),
-  italic: SVG('<path d="M10 5h8M6 19h8M15 5L9 19"/>'),
-  strike: SVG('<path d="M4 12h16M16 7.5c-.6-1.3-2-2-4-2-2.4 0-4 1.2-4 3 0 1 .5 1.9 1.6 2.5M8 16.5c.6 1.3 2 2 4 2 2.4 0 4-1.2 4-3"/>'),
-  mark: SVG('<path d="M9.5 14.5l-3 3H11l1-1M9.5 14.5l7.5-7.5 3 3-7.5 7.5zM4 20.5h16"/>'),
-  ul: SVG('<circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/><path d="M9.5 7H20M9.5 12H20M9.5 17H20"/>'),
-  ol: SVG('<path d="M4 5.5h1.5V10M4 10h3M4 14.5h3L4 18.5h3M10 7h10M10 12h10M10 17h10"/>'),
-  task: SVG('<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
-  quote: SVG('<path d="M6 5.5v13M10.5 9H19M10.5 14H17"/>'),
-  // Menu glyphs: one meaning each, so no two rows of a menu share a picture.
-  dup: SVG('<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 5.5A1.5 1.5 0 0014 4H6.5A2.5 2.5 0 004 6.5V14a1.5 1.5 0 001.5 1.5M14.25 11.75v5M11.75 14.25h5"/>'),
-  find: SVG('<path d="M4 6h16M4 11.5h5M4 17h5"/><circle cx="15.5" cy="14" r="3.5"/><path d="M18.1 16.6L20.5 19"/>'),
-  pencil: SVG('<path d="M4 20l1-4.2L16.2 4.6a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.2 19z"/><path d="M14 6.8l3.2 3.2"/>'),
-  smile: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.3 4.3 0 007 0M9.3 9.6v.1M14.7 9.6v.1"/>'),
-  tag: SVG('<path d="M4 5.5A1.5 1.5 0 015.5 4h6a2 2 0 011.4.6l6.5 6.5a2 2 0 010 2.8l-5.5 5.5a2 2 0 01-2.8 0l-6.5-6.5A2 2 0 014 11.5z"/><path d="M8.3 8.3h.01"/>'),
-  archive: SVG('<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><path d="M5 9v8.5a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/>'),
-  unlock: SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.6-1.7"/>'),
-  history: SVG('<path d="M4 12a8 8 0 108-8 8.2 8.2 0 00-6 2.7L4 9"/><path d="M4 4.5V9h4.5M12 8v4.3l2.8 1.7"/>'),
-  open: SVG('<path d="M13.5 4H20v6.5M20 4l-8.5 8.5M10 5H6.5A2.5 2.5 0 004 7.5v10A2.5 2.5 0 006.5 20h10a2.5 2.5 0 002.5-2.5V14"/>'),
-  newtab: SVG('<path d="M3.5 18.5V8A2.5 2.5 0 016 5.5h5a2 2 0 012 2V9h5a2.5 2.5 0 012.5 2.5v7z"/><path d="M12 11.5v5M9.5 14h5"/>'),
-  split: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>'),
-  window: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M6.5 6.8h.01M9 6.8h.01"/>'),
-  template: SVG('<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.5h16M10 9.5V20"/>'),
-  save: SVG('<path d="M14 3.5H7a2 2 0 00-2 2v13a2 2 0 002 2h10a2 2 0 002-2V8.5z"/><path d="M14 3.5v5h5M12 11v6M9.5 14.7L12 17.2l2.5-2.5"/>'),
-  print: SVG('<path d="M7 9V4h10v5M7 17H5.5A1.5 1.5 0 014 15.5v-5A1.5 1.5 0 015.5 9h13a1.5 1.5 0 011.5 1.5v5a1.5 1.5 0 01-1.5 1.5H17"/><path d="M7 14h10v6H7z"/>'),
-  select: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>'),
-  above: SVG('<path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/>'),
-  below: SVG('<path d="M12 5v14M6.5 13.5L12 19l5.5-5.5"/>'),
-  left: SVG('<path d="M19 12H5M10.5 6.5L5 12l5.5 5.5"/>'),
-  right: SVG('<path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5"/>'),
-  top: SVG('<path d="M5 4.5h14M12 20V9M7 14l5-5 5 5"/>'),
-  cut: SVG('<circle cx="6.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="17.5" r="2.5"/><path d="M8.7 7.9L20 16.5M8.7 16.1L20 7.5"/>'),
-  paste: SVG('<path d="M9 5H7a2 2 0 00-2 2v11.5a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3.5" width="6" height="3.5" rx="1.2"/>'),
-  pasteplain: SVG('<path d="M9 5H7a2 2 0 00-2 2v11.5a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3.5" width="6" height="3.5" rx="1.2"/><path d="M9.5 11.5h5M12 11.5V17"/>'),
-  all: SVG('<path d="M4 7.5V6a2 2 0 012-2h1.5M16.5 4H18a2 2 0 012 2v1.5M20 16.5V18a2 2 0 01-2 2h-1.5M7.5 20H6a2 2 0 01-2-2v-1.5M8 9.5h8M8 14.5h5"/>'),
-  clear: SVG('<path d="M6 5h12M12 5l-2.5 13M7 18.5h5M15.5 15.5l5 5M20.5 15.5l-5 5"/>'),
-  sort: SVG('<path d="M7 5v14M3.5 15.5L7 19l3.5-3.5M13.5 6.5H20M13.5 12h5M13.5 17.5h3"/>'),
-  table: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M10 4.5v15"/>'),
-  turn: SVG('<path d="M4 9.5h12.5a3.5 3.5 0 010 7H13M7.5 6L4 9.5 7.5 13"/>'),
-  goal: SVG('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>'),
-  spell: SVG('<path d="M4 15L8 5l4 10M5.4 11.5h5.2M13 17l2.5 2.5L20 14.5"/>'),
-  image: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.8" cy="9.5" r="1.5"/><path d="M4 17l4.7-4.5 3.3 3 3.5-3.5 5 4.5"/>'),
-  share: SVG('<path d="M12 14.5V4M8 7.5L12 3.5l4 4M7.5 11H6a1.5 1.5 0 00-1.5 1.5V19A1.5 1.5 0 006 20.5h12a1.5 1.5 0 001.5-1.5v-6.5A1.5 1.5 0 0018 11h-1.5"/>'),
-  folderplus: SVG('<path d="M3 7.2A3.2 3.2 0 016.2 4h2.1c.9 0 1.7.3 2.3.9l.6.5c.5.5 1.2.7 1.9.7h4.7A3.2 3.2 0 0121 9.3V17a3.2 3.2 0 01-3.2 3.2H6.2A3.2 3.2 0 013 17zM12 10.3v5.4M9.3 13h5.4"/>'),
-  folderout: SVG('<path d="M3 7.2A3.2 3.2 0 016.2 4h2.1c.9 0 1.7.3 2.3.9l.6.5c.5.5 1.2.7 1.9.7h4.7A3.2 3.2 0 0121 9.3V17a3.2 3.2 0 01-3.2 3.2H6.2A3.2 3.2 0 013 17zM10 11.1l4 4M14 11.1l-4 4"/>'),
-  sun: SVG('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1"/>'),
-  eye: SVG('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>'),
-  undo: SVG('<path d="M8.5 5L4 9.5 8.5 14"/><path d="M4 9.5h10.5a5 5 0 010 10H9"/>'),
-  redo: SVG('<path d="M15.5 5L20 9.5 15.5 14"/><path d="M20 9.5H9.5a5 5 0 000 10H15"/>'),
-  h1: SVG('<path d="M4 6v12M12 6v12M4 12h8M16.5 10.5L19 9v9"/>'),
-  h2: SVG('<path d="M4 6v12M12 6v12M4 12h8M16 11a2.2 2.2 0 114 1.3L16 18h4.3"/>'),
-  h3: SVG('<path d="M4 6v12M12 6v12M4 12h8M16 9.5h4l-2.3 3.3a2.6 2.6 0 11-2 4.2"/>'),
-};
-const PIN = '<svg class="pin" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .85-4.35 4.2 1.03 5.95L12 16.9l-5.28 2.8 1.03-5.95L3.4 9.55l6-.85z"/></svg>';
-const OUT = '<svg viewBox="0 0 24 24"><path d="M7 12h10M13 8l4 4-4 4"/></svg>';
-const BACK = '<svg viewBox="0 0 24 24"><path d="M17 12H7M11 8l-4 4 4 4"/></svg>';
-const CLIP = '<svg viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 00-2 2v13a2 2 0 002 2h9a2 2 0 002-2V8z"/><path d="M14 3.5V8h4.5"/></svg>';
+const PIN = icon('star', 'pin');
+const OUT = ICON.right;
+const BACK = ICON.left;
+const CLIP = ICON.clip;
 const FACES = { sans: 'var(--ui)', serif: '"Iowan Old Style", Charter, "Source Serif 4", Georgia, serif', book: 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif', readable: '"Atkinson Hyperlegible", Verdana, "Segoe UI", Tahoma, sans-serif', mono: 'var(--mono)' };
 const SPACING = { compact: 1.45, normal: 1.65, relaxed: 1.9 };
 
@@ -260,8 +179,8 @@ export const setVaultProbe = fn => (vaultUnlocked = fn);
 function saveUI() {
   if (SOLO) return;
   try {
-    const { tabs, ptabs, active, mode, rail, side, theme, accent, scope, clock, homeTab, modeBtns, status, size, face, spacing, smart, autofix, sink, dense, sort, dir, group, pinTop, keys, split, wrap, lines, start, newTpl, newDir, dailyTpl, dailyDir, typewriter, details, solidNew, serifTitles, round, reuse, spell, spellLang, ignore, saved, due, lowBar, sideW, railW, fsort, forder, pinDirs, pinOrder } = state;
-    localStorage.setItem(LS, JSON.stringify({ tabs, ptabs, active, mode, rail, side, theme, accent, scope, clock, homeTab, modeBtns, status, size, face, spacing, smart, autofix, sink, dense, sort, dir, group, pinTop, keys, split, wrap, lines, start, newTpl, newDir, dailyTpl, dailyDir, typewriter, details, solidNew, serifTitles, round, reuse, spell, spellLang, ignore, saved, due, lowBar, sideW, railW, fsort, forder, pinDirs, pinOrder, deskSide }));
+    const { tabs, ptabs, active, mode, rail, side, theme, accent, scope, clock, homeTab, modeBtns, status, size, face, spacing, smart, autofix, sink, dense, sort, dir, group, pinTop, keys, split, wrap, lines, start, newTpl, newDir, dailyTpl, dailyDir, typewriter, details, solidNew, serifTitles, round, reuse, spell, spellLang, ignore, saved, lowBar, sideW, railW, fsort, forder, pinDirs, pinOrder } = state;
+    localStorage.setItem(LS, JSON.stringify({ tabs, ptabs, active, mode, rail: rail || railBack, side, theme, accent, scope, clock, homeTab, modeBtns, status, size, face, spacing, smart, autofix, sink, dense, sort, dir, group, pinTop, keys, split, wrap, lines, start, newTpl, newDir, dailyTpl, dailyDir, typewriter, details, solidNew, serifTitles, round, reuse, spell, spellLang, ignore, saved, lowBar, sideW, railW, fsort, forder, pinDirs, pinOrder, deskSide }));
   } catch {}
   if (applying) return;
   const p = JSON.stringify(prefsSnapshot().prefs);
@@ -325,6 +244,7 @@ export function loadUI() {
   readPrefs(s);
   if (typeof s.deskSide === 'boolean') { deskSide = s.deskSide; if (!isMobile()) state.side = deskSide; }
   if (isMobile()) state.rail = false;
+  else if (!ROOMY.matches && state.rail && state.side) { state.rail = false; railBack = true; }
   if (SOLO) {
     Object.assign(state, { tabs: [SOLO], active: SOLO, side: false, rail: false, split: null });
     document.documentElement.classList.add('solo');
@@ -334,6 +254,7 @@ export function loadUI() {
   el.app.style.setProperty('--side-size', state.sideW + 'px');
   if (state.railW) el.app.style.setProperty('--rail-size', state.railW + 'px');
   toggleSide(state.side, false);
+  el.app.classList.toggle('no-rail', !state.rail);
   setMode(state.mode, false);
   lastPrefs = JSON.stringify(prefsSnapshot().prefs);
   tick();
@@ -388,7 +309,6 @@ function readPrefs(s) {
     ignore: Array.isArray(s.ignore) ? [...new Set(s.ignore.filter(w => typeof w === 'string').map(w => w.trim().toLowerCase()).filter(w => /^[\p{L}\p{N}'’-]{1,40}$/u.test(w)))].slice(0, 500) : [],
     saved: Array.isArray(s.saved) ? s.saved.filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 200)).slice(0, 30) : [],
     lowBar: s.lowBar !== false,
-    due: (d => ({ at: DUE.at.includes(d.at) ? d.at : 'bottom', look: DUE.look.includes(d.look) ? d.look : 'compact', n: DUE.n.includes(+d.n) ? +d.n : 3, days: DUE.days.includes(+d.days) ? +d.days : 3, late: d.late !== false, note: d.note === true }))(s.due && typeof s.due === 'object' ? s.due : {}),
     fsort: Object.hasOwn(FSORTS, s.fsort) ? s.fsort : 'az',
     pinDirs: fitOrder(Array.isArray(s.pinDirs) ? s.pinDirs.filter(f => typeof f === 'string' && f && f.length <= 200 && f === store.folderOf(f) && !/^Templates(\/|$)/.test(f)) : [], 3000),
     pinOrder: fitOrder(Array.isArray(s.pinOrder) ? s.pinOrder.filter(k => typeof k === 'string' && (/^[\w-]{1,64}$/.test(k) || k[0] === '/' && k.length > 1 && k.length <= 201 && k.slice(1) === store.folderOf(k.slice(1)))) : [], 3000),
@@ -662,8 +582,12 @@ export function refreshList() {
   const t0 = performance.now();
   const q = state.query.trim();
   const trash = state.scope === 'trash', arch = state.scope === 'archive', tpls = state.scope === 'templates', aside = trash || arch || tpls;
-  let filtered = !!q;
-  for (const b of $('fchips').children) b.classList.toggle('on', b.dataset.q === q);
+  let filtered = !!q, closest = false, narrow = '';
+  for (const b of $('fchips').children) {
+    const { view, q: f, place } = b.dataset, on = view ? atHome() && view === phoneView : place ? !q && state.scope === place : f === q;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  }
   showTree();
   if (trash) {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -682,8 +606,13 @@ export function refreshList() {
     filtered = !!filterQuery.trim();
     rows = filtered ? search.search(filterQuery, store.notes, { limit: 1e6 }) : store.live().filter(n => !store.meta(n).archived && !store.meta(n).todo && !isTemplate(n) && spaces.has(n));
     if (state.scope === 'tagged' && !state.tags.size) rows = rows.filter(n => n.tags.length);
-    model = q ? [{ key: '', label: '', notes: rows }] : arrange(rows);
+    if (q && !rows.length) { rows = search.nearly(filterQuery, store.notes).map(x => x.note); closest = rows.length > 0; }
+    model = q ? [closest ? { key: 'near', label: 'Closest, none has every word', notes: rows } : { key: '', label: '', notes: rows }] : arrange(rows);
+    // The phone's own filter chips are searches too, and already say what they are.
+    if (q && ![...$('fchips').children].some(b => b.dataset.q === q)) narrow = narrowHtml(q, closest ? [] : rows);
   }
+  paintNarrow($('q-narrow'), narrow);
+  $('fchips').classList.toggle('aside', !!narrow);
   searchMs = performance.now() - t0;
   layout();
   el.empty.hidden = rows.length > 0;
@@ -691,7 +620,7 @@ export function refreshList() {
     : filtered ? 'No notes match.' : state.scope === 'tagged' ? 'No tagged notes yet.' : 'No notes yet.';
   $('place').textContent = trash ? 'Trash' : arch ? 'Archive' : tpls ? 'Templates' : state.scope === 'pinned' ? 'Pinned'
     : state.scope === 'tagged' ? [...state.tags].map(t => '#' + t).join(' ') || 'Tagged notes' : 'All notes';
-  el.count.textContent = q ? `${num(rows.length)} found` : num(rows.length);
+  el.count.textContent = closest ? '0 found' : q ? `${num(rows.length)} found` : num(rows.length);
   el.viewBtn.hidden = aside;
   $('archive-btn').classList.toggle('on', arch);
   $('tpl-btn').classList.toggle('on', tpls);
@@ -721,9 +650,10 @@ function paintCounts() {
   $('nv-trash').textContent = nTrash ? num(nTrash) : '';
   $('nv-archive').textContent = nArch ? num(nArch) : '';
   $('m-due-n').textContent = nDue > 99 ? '99+' : nDue || '';
-  paintDue();
+  reminders.paint();
   paintHome();
   if (!el.todos.hidden && !el.todos.querySelector('.td-edit')) paintTodos();
+  paintTidy();
   if (nDue !== badgeN && navigator.setAppBadge && !SOLO) { badgeN = nDue; (nDue ? navigator.setAppBadge(nDue) : navigator.clearAppBadge()).catch(() => {}); }
   paintNav();
   paintSaved();
@@ -820,7 +750,7 @@ function selAct(act) {
   paintSel();
 }
 
-const excerpt = n => n.body
+const excerpt = n => (n.body.includes('\n') ? n.body : '')
   .substr(n.body.indexOf('\n') + 1, 4000)
   .replace(/```[\s\S]*?(?:```|$)/g, ' ')
   .replace(/^==⇅ .*$/gm, ' ')
@@ -850,8 +780,8 @@ const edited = ts => ts >= dayStart() ? 'today ' + clock(new Date(ts))
     + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()))(new Date(ts));
 
 const hue = store.hue;
-const CHEV = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
-const ROW_HTML = '<div class="rt"></div><div class="rf"><span class="rd"></span></div>';
+const CHEV = ICON.chevdown;
+const ROW_HTML = '<div class="rt"></div><div class="rf"><span class="rd"></span></div><div class="rx"></div>';
 const GRP_HTML = CHEV + '<span class="gl"></span><i class="gc"></i>';
 
 function firstVisible() {
@@ -875,7 +805,7 @@ function paintRows() {
   while (pool.length > need) el.rows.lastChild.remove();
 
   const useCreated = state.scope !== 'trash' && (state.sort === 'created' || state.group === 'created');
-  const day = dayStart();
+  const day = dayStart(), tall = isPhone();
   for (let i = 0; i < need; i++) {
     const it = items[first + i];
     const node = pool[(first + i) % need];
@@ -890,7 +820,7 @@ function paintRows() {
     node.style.transform = `translateY(${PAD + offs[first + i]}px)`;
     if (it.grp) { paintGroup(node, it.grp); continue; }
     const n = it;
-    const [t, f] = node.children;
+    const [t, f, x] = node.children;
     const ts = useCreated ? created(n) : n.updated;
     const cl = node.classList;
     node.dataset.id = n.id;
@@ -905,11 +835,13 @@ function paintRows() {
     cl.toggle('fresh', fresh.has(n.id));
     node.title = fresh.has(n.id) ? 'Changed on another device' : '';
     cl.toggle('in-pins', n.pinned && state.pinTop && state.group !== 'none');
-    const stamp = `${n.id}|${n.updated}|${n.rev}|${ts}|${day}`;
+    const stamp = `${n.id}|${n.updated}|${n.rev}|${ts}|${day}|${tall}`;
     if (node._stamp === stamp) continue;
     node._stamp = stamp;
     t.innerHTML = (n.pinned ? PIN : '') + (n.icon ? `<i class="ri">${n.icon}</i>` : '') + `<span>${escapeHtml(n.title)}</span>`;
     f.firstChild.textContent = fmt(ts);
+    const dir = tall && spaces.rel(n.folder || '');
+    x.innerHTML = tall ? (dir ? `<b>${escapeHtml(leaf(dir))}</b>` : '') + escapeHtml(excerpt(n).replace(/^—$/, 'No more text')) : '';
   }
   paintStick(lo, top + PAD);
   paintMs = performance.now() - t0;
@@ -1084,7 +1016,7 @@ export function paintTabs() {
       escapeHtml(n.title)}</span><span class="x" data-close="${id}" title="Close tab (${escapeAttr(keyText(map['close-tab'] || ''))})">&#10005;</span>`}</div>`;
   }).join('');
   $('tabs-end').innerHTML = `<button class="tab-new" data-new title="New note (${escapeAttr(keyText(map.new || ''))})">+</button>`
-    + (state.tabs.length > 1 ? `<button class="tab-list" data-list title="All open tabs (${escapeAttr(keyText(map.tabs || ''))})">${state.tabs.length} open<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>` : '');
+    + (state.tabs.length > 1 ? `<button class="tab-list" data-list title="All open tabs (${escapeAttr(keyText(map.tabs || ''))})">${state.tabs.length}<span>&nbsp;open</span>${ICON.chevdown}</button>` : '');
   $('home-tab').classList.toggle('on', !state.active);
   $('home-tab').title = keyHint('Home', 'home');
   $('side-new-key').textContent = keyText(map.new || '');
@@ -1124,14 +1056,14 @@ function paintSheet() {
   const notes = state.tabs.map(id => store.notes.get(id)).filter(Boolean);
   el.tsList.innerHTML = notes.length ? notes.map(n => `<div class="ts-slot"><span class="ts-act close">Close</span><span class="ts-act more">Options</span><div class="ts-row${n.id === state.active ? ' on' : ''}" data-id="${n.id}"><div><b class="ts-t">${
     escapeHtml(n.title)}</b><span class="ts-s">${escapeHtml('Edited ' + edited(n.updated) + ': ' + (excerpt(n).slice(0, 90) || 'Empty'))}</span></div>`
-    + `<button class="ts-x" data-more aria-label="More for ${escapeAttr(n.title)}"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>`
-    + `<button class="ts-x" data-close aria-label="Close ${escapeAttr(n.title)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`).join('')
+    + `<button class="ts-x" data-more aria-label="More for ${escapeAttr(n.title)}">${ICON.more}</button>`
+    + `<button class="ts-x" data-close aria-label="Close ${escapeAttr(n.title)}">${ICON.x}</button></div></div>`).join('')
     : '<p class="ts-empty">No notes open. Pick one from Notes, or start a new one.</p>';
   $('ts-all').hidden = notes.length < 2;
 }
 
 const paintMnav = () => {
-  const free = el.settings.hidden && el.todos.hidden && el.sheet.hidden;
+  const free = el.settings.hidden && el.todos.hidden && el.sheet.hidden && $('cal').hidden && $('tidy').hidden;
   el.mnav.querySelector('[data-m=notes]').classList.toggle('on', state.side && free);
   el.mnav.querySelector('[data-m=home]').classList.toggle('on', !state.side && !state.active && free);
 };
@@ -1166,6 +1098,7 @@ const CLOSE = {
   peek: () => closePeek(),
   modal: () => $('modal-cancel').click(),
   todos: () => closeTodos(),
+  tidy: () => closeTidy(),
   capture: () => closeCapture(),
   lightbox: () => closeLightbox(),
   when: () => whenOpen?.(null),
@@ -1174,7 +1107,6 @@ const CLOSE = {
   select: () => { picked.clear(); paintSel(); },
   find: () => { closeFind(false); document.activeElement?.blur(); },
   view: () => closeView(),
-  duemenu: () => closeDueMenu(),
   mcal: () => closeMiniCal(),
   menu: () => { closeCtx(); ipDone?.(); },
   link: ({ from }) => store.notes.get(from) && !store.notes.get(from).deleted && openNote(from),
@@ -1197,6 +1129,7 @@ const REOPEN = {
   'set-pane': pane => openSettings(pane),
   history: id => openHistory(id),
   todos: () => openTodos(),
+  tidy: () => openTidy(),
   cal: () => openCalendar(),
   keys: () => openKeySheet(),
   graph: () => openGraph(),
@@ -1264,17 +1197,31 @@ const settled = fn => pending ? addEventListener('popstate', function wait() { i
 
 addEventListener('click', e => { if (e.target.closest?.('a[href="#"]')) e.preventDefault(); }, true);
 
+// iOS only raises the keyboard for a focus made inside the tap itself. Over Tasks, Settings or Calendar the new note opens
+// a moment later (their history entries go first), so a throwaway field takes the focus now and the editor takes it over.
+function holdKeyboard() {
+  if (!docked()) return;
+  const f = Object.assign(document.createElement('input'), { className: 'kb-hold', tabIndex: -1 });
+  f.setAttribute('aria-hidden', 'true');
+  document.body.append(f);
+  f.focus({ preventScroll: true });
+  setTimeout(() => f.remove(), 1200);
+}
+
 function bindPhone() {
   el.mnav.onclick = e => {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (!m) return;
-    const over = !el.settings.hidden || !el.todos.hidden || !el.sheet.hidden;
+    const over = !el.settings.hidden || !el.todos.hidden || !el.sheet.hidden || !$('cal').hidden || !$('tidy').hidden;
+    if (m === 'new' && over) holdKeyboard();
     closeSheet();
+    closeCalendar();
+    closeTidy();
     if (m !== 'settings' && !el.settings.hidden) closeSettings();
     if (m !== 'due') closeTodos();
     settled(() => {
       if (m === 'notes') {
-        if (state.side && !over && document.activeElement !== el.q) return treeHome() || toTree();
+        if (state.side && !over && document.activeElement !== el.q) return atHome() ? (treeHome() ? $('nav') : el.list).scrollTo({ top: 0, behavior: 'smooth' }) : toTree();
         toggleSide(true);
         if (document.activeElement === el.q) el.q.blur();
       }
@@ -1400,13 +1347,15 @@ function swipeAct(id, dx) {
 }
 
 function bindGestures() {
-  const EDGE = 26;
+  // What scrolls in the sidebar: a phone's tree scrolls as one page, a tablet's only between its fixed ends.
+  const EDGE = 26, home = () => !treeHome() ? el.list : isPhone() ? $('nav') : $('nav').querySelector('.nav-scroll');
   let g = null, hold = 0, held = 0, from = null;
   const stopHold = () => { clearTimeout(hold); hold = 0; };
   const reset = () => {
     if (g?.kind === 'lrow') g.row.classList.remove('drag'), g.row.style.transform = g.base, $('swipe-bg').hidden = true;
     else if (g?.row) g.row.classList.remove('drag'), g.row.style.transform = '', delete g.row.parentNode.dataset.swipe, g.row.parentNode.classList.remove('go');
     if (g?.kind === 'sheet') el.sheet.lastElementChild.classList.remove('drag'), el.sheet.lastElementChild.style.transform = '';
+    if (g?.kind === 'menu') g.menu.style.translate = '', g.menu.classList.remove('drag');
     if (g?.pull) g.pull.style.transform = '', $('pullpal').hidden = true, $('pullpal').classList.remove('go');
     g = null;
   };
@@ -1447,6 +1396,8 @@ function bindGestures() {
     }, 480);
     const row = target.closest('.ts-row'), lrow = !picked.size && target.closest('#list .row');
     if (lrow) { g = { kind: 'lrow', row: lrow, id: lrow.dataset.id, base: lrow.style.transform, target, x: t.clientX, y: t.clientY, dx: 0, dy: 0, axis: '', at: Date.now() }; return; }
+    const low = target.closest('.ctxmenu.low');
+    if (low) { g = { kind: 'menu', menu: low, top: low.scrollTop <= 0, target, x: t.clientX, y: t.clientY, dx: 0, dy: 0, axis: '', at: Date.now() }; return; }
     const kind = row && !target.closest('[data-close], [data-more]') ? 'row'
       : target.closest('.sheet-head, .sheet-grab') ? 'sheet'
       : isMobile() && !target.closest('.overlay, .sheet, .vault-dlg, .lockscreen, input, textarea') ? 'nav' : null;
@@ -1461,9 +1412,9 @@ function bindGestures() {
     g.dy = t.clientY - g.y;
     if (!g.axis && Math.hypot(g.dx, g.dy) > 8) g.axis = Math.abs(g.dx) > Math.abs(g.dy) ? 'x' : 'y';
     if ((g.kind === 'lrow' || g.kind === 'nav') && g.axis === 'y' && g.dy > 0 && isMobile() && (state.side
-      ? (el.side.contains(g.target) || g.target.closest('.capbar')) && !g.target.closest('#nav') && el.list.offsetParent && el.list.scrollTop <= 0
+      ? (el.side.contains(g.target) || g.target.closest('.capbar')) && home().offsetParent && home().scrollTop <= 0
       : g.target.closest('.capbar') || (g.target.closest('#panes') && el.panes.scrollTop <= 0))) {
-      g.pull = state.side ? el.list : el.panes;
+      g.pull = state.side ? home() : el.panes;
       g.pull.style.transform = `translateY(${Math.min(60, g.dy * .4)}px)`;
       const pp = $('pullpal');
       pp.hidden = false;
@@ -1486,6 +1437,9 @@ function bindGestures() {
       const slot = g.row.parentNode;
       slot.dataset.swipe = g.dx > 0 ? 'close' : 'more';
       slot.classList.toggle('go', g.dx > 90 || g.dx < -60);
+    } else if (g.kind === 'menu' && g.axis === 'y' && g.top) {
+      g.menu.classList.add('drag');
+      g.menu.style.translate = `0 ${Math.max(0, g.dy)}px`;
     } else if (g.kind === 'sheet' && g.axis === 'y') {
       el.sheet.lastElementChild.classList.add('drag');
       el.sheet.lastElementChild.style.transform = `translateY(${Math.max(0, g.dy)}px)`;
@@ -1494,8 +1448,16 @@ function bindGestures() {
   const end = () => {
     stopHold();
     if (!g) return;
-    const { kind, row, id, target, x, dx, dy, axis } = g, fast = Date.now() - g.at < 700, base = g.base, pull = g.pull;
+    const { kind, row, id, target, x, dx, dy, axis, menu, top, at } = g, fast = Date.now() - at < 700, base = g.base, pull = g.pull;
     g = null;
+    if (kind === 'menu') {
+      menu.classList.remove('drag');
+      menu.style.translate = '';
+      if (!top || axis !== 'y' || dy < 8) return;
+      held = Date.now();
+      if (dy > 80 || (dy > 30 && Date.now() - at < 250)) { closeCtx(); guardTap(); }
+      return;
+    }
     if (pull) {
       pull.style.transform = '';
       $('pullpal').hidden = true;
@@ -1547,7 +1509,7 @@ function bindGestures() {
     }
   };
   addEventListener('touchend', end, { passive: true });
-  for (const t of [el.list, el.panes, document.querySelector('.capbar')]) t.addEventListener('touchmove', e => { if (g?.pull && e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const t of [el.list, $('nav'), el.panes, el.ctx, document.querySelector('.capbar')]) t.addEventListener('touchmove', e => { if ((g?.pull || (g?.kind === 'menu' && g.top && g.dy > 0)) && e.cancelable) e.preventDefault(); }, { passive: false });
   addEventListener('touchcancel', () => { stopHold(); reset(); }, { passive: true });
 }
 
@@ -2086,7 +2048,7 @@ const plainTask = s => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) 
 const agoLabel = t => { const c = new Date(t), d = new Date(), m = (d.getFullYear() - c.getFullYear()) * 12 + d.getMonth() - c.getMonth(), y = Math.floor(m / 12); return m >= 12 ? `${y} year${y === 1 ? '' : 's'} ago` : `${m} month${m === 1 ? '' : 's'} ago`; };
 // Home's box: what Enter makes. Phones keep the plain to-do box, so there it is always a to-do.
 const HOME_DEST = {
-  todo: ['To-do', 'check', 'Add a to-do, like: Call mum tomorrow 5pm', 'Add a time, like tomorrow 9am, to be reminded.'],
+  todo: ['To-do', 'task', 'Add a to-do, like: Call mum tomorrow 5pm', 'Add a time, like tomorrow 9am, to be reminded.'],
   new: ['Note', 'note', 'Start a note…', 'Saves as a new note you can open and keep writing.'],
   today: ['Journal', 'book', 'What happened today?', 'Goes at the end of today’s journal.'],
 };
@@ -2132,7 +2094,7 @@ function paintHome(rise) {
     heat += +d > today ? '<i class="fut"></i>' : `<i data-l="${level(v)}" title="${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${days[k] ? ` · ${num(days[k])} words` : v ? ' · notes edited' : ''}"></i>`;
   }
   const row = (n, sub, fb) => `<button class="hm-note" data-id="${n.id}"><i>${n.icon || fb}</i><span>${escapeHtml(n.title)}</span><em>${escapeHtml((n.folder || '').split('/').pop())}</em><small>${sub}</small></button>`;
-  const task = t => `<div class="hm-task${t.at < today ? ' late' : ''}"><input type="checkbox" data-due="${t.n.id}" data-dl="${t.line}"${alsoAttr(t)} aria-label="Done"><button data-due-open="${t.n.id}" data-dl="${t.line}"><span>${escapeHtml(plainTask(t.text))}</span><small>${t.at ? `<em>${ico('bell')}${t.at < today ? soonLabel(t.at) : clock(new Date(t.at))}</em>` : ''}<u>${escapeHtml(t.n.title)}</u></small></button></div>`;
+  const task = t => `<div class="hm-task${t.at < today ? ' late' : ''}"><input type="checkbox" data-due="${t.n.id}" data-dl="${t.line}"${alsoAttr(t)} aria-label="Done"><button data-due-open="${t.n.id}" data-dl="${t.line}"><span>${escapeHtml(plainTask(t.text))}</span><small>${t.at ? `<em>${ICON.bell}${t.at < today ? soonLabel(t.at) : clock(new Date(t.at))}</em>` : ''}<u>${escapeHtml(t.n.title)}</u></small></button></div>`;
   const week = dedupe(dueTasks().filter(t => !t.done && t.at >= tomorrow && t.at < dayStartAt(8))).sort((a, b) => a.at - b.at).slice(0, 8);
   const ahead = week.map((t, i) => {
     const d = new Date(t.at), head = i && dkey(week[i - 1].at) === dkey(t.at) ? '' : `<div class="hm-day">${t.at < dayStartAt(2) ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'long' })}<span>${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span></div>`;
@@ -2143,8 +2105,8 @@ function paintHome(rise) {
     <h1 class="hm-hi">${greet(now.getHours())}</h1>
     <p class="hm-date">${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${spaces.on() ? ` in <b class="hm-ws">${escapeHtml(spaces.current().name)}</b>` : ''}</p>
     <form class="hm-cap">
-      <div class="hm-line"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input id="hm-in" autocomplete="off" enterkeyhint="done" aria-label="Add from Home"><kbd>Enter</kbd></div>
-      <div class="hm-foot"><div class="hm-dest" role="group" aria-label="Save as">${Object.entries(HOME_DEST).map(([k, [name, icon]]) => `<button type="button" data-dest="${k}">${ico(icon)}${name}</button>`).join('')}</div><span id="hm-when" class="td-when" hidden></span><button class="hm-send" aria-label="Save" title="Save (Enter)"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+      <div class="hm-line">${ICON.plus}<input id="hm-in" autocomplete="off" enterkeyhint="done" aria-label="Add from Home"><kbd>Enter</kbd></div>
+      <div class="hm-foot"><div class="hm-dest" role="group" aria-label="Save as">${Object.entries(HOME_DEST).map(([k, [name, icon]]) => `<button type="button" data-dest="${k}">${ICON[icon]}${name}</button>`).join('')}</div><span id="hm-when" class="td-when" hidden></span><button class="hm-send" aria-label="Save" title="Save (Enter)">${ICON.above}</button></div>
     </form>
     <p class="hm-hint"></p>
     <div class="hm-grid">
@@ -2153,9 +2115,9 @@ function paintHome(rise) {
         ${ahead ? `<section class="hm-card hm-ahead"><h3>Coming up<span class="hm-mute">Next 7 days</span></h3>${ahead}</section>` : ''}
       </div>
       <div class="hm-col">
-        <section class="hm-card hm-recent"><h3>Jump back in<button class="linkbtn" data-h="all">All notes</button></h3>${recent.map(n => row(n, fmt(n.updated), ico('note'))).join('') || '<p class="hm-empty">Your notes show up here.</p>'}</section>
-        <section class="hm-card hm-journal"><h3>Today’s journal</h3><div class="hm-jr"><span class="hm-jic">${ico('book')}</span><div><b>${escapeHtml(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))}</b><span>${jn ? `${num(countWords(jn.body))} words so far` : 'Not started yet'}</span></div><button class="btn sm pri" data-h="today">${jn ? 'Open' : 'Start writing'}</button></div></section>
-        ${ago.length ? `<section class="hm-card hm-ago"><h3>On this day</h3>${ago.map(n => row(n, agoLabel(created(n)), ico('note'))).join('')}</section>` : ''}
+        <section class="hm-card hm-recent"><h3>Jump back in<button class="linkbtn" data-h="all">All notes</button></h3>${recent.map(n => row(n, fmt(n.updated), ICON.note)).join('') || '<p class="hm-empty">Your notes show up here.</p>'}</section>
+        <section class="hm-card hm-journal"><h3>Today’s journal</h3><div class="hm-jr"><span class="hm-jic">${ICON.book}</span><div><b>${escapeHtml(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))}</b><span>${jn ? `${num(countWords(jn.body))} words so far` : 'Not started yet'}</span></div><button class="btn sm pri" data-h="today">${jn ? 'Open' : 'Start writing'}</button></div></section>
+        ${ago.length ? `<section class="hm-card hm-ago"><h3>On this day</h3>${ago.map(n => row(n, agoLabel(created(n)), ICON.note)).join('')}</section>` : ''}
       </div>
       <section class="hm-card hm-streak"><h3>Writing</h3><div class="hm-stats"><div class="hm-big"><b>${num(streak)}</b><span>day${streak === 1 ? '' : 's'} in a row</span></div><div class="hm-big"><b>${num(days[dkey(Date.now())] || 0)}</b><span>words today</span></div></div><div class="hm-hm"><div class="hm-months" aria-hidden="true">${months}</div><div class="hm-heat">${heat}</div><div class="hm-legend" aria-hidden="true">Less<i></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>More</div></div></section>
     </div>
@@ -2504,7 +2466,7 @@ export function togglePref(k) {
   toast({ wrap: 'Word wrap', lines: 'Line numbers' }[k] + (state[k] ? ' on' : ' off'));
 }
 
-const FOLDER = '<svg viewBox="0 0 24 24"><path class="fc" d="M3 7.2A3.2 3.2 0 016.2 4h2.1c.9 0 1.7.3 2.3.9l.6.5c.5.5 1.2.7 1.9.7h4.7A3.2 3.2 0 0121 9.3V17a3.2 3.2 0 01-3.2 3.2H6.2A3.2 3.2 0 013 17zM3 11.1h18"/><path class="fo" d="M3.6 16.6l2-4a3 3 0 012.7-1.7h12.3A1.5 1.5 0 0122 13l-2.2 4.9a3 3 0 01-2.8 1.9H6a2.8 2.8 0 01-2.8-2.5L2.3 7.4A3.1 3.1 0 015.4 4h2.4c.9 0 1.7.3 2.3.9l.6.5c.5.5 1.2.7 1.9.7H17a3 3 0 013 3v1.8"/></svg>';
+const FOLDER = `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="fc">${SHAPES.folder}</g><g class="fo">${SHAPES.folderopen}</g></svg>`;
 let extras = [];
 try { extras = JSON.parse(localStorage.getItem('npplus.folders') || '[]').map(store.folderOf).filter(Boolean); } catch {}
 const saveExtras = quiet => { try { localStorage.setItem('npplus.folders', JSON.stringify(extras)); } catch {} if (!quiet) itemChanged('folders'); };
@@ -2710,7 +2672,7 @@ function paintNav() {
   const vis = live.filter(n => !isTemplate(n) && !store.meta(n).archived && !store.meta(n).todo && spaces.has(n)), wr = spaces.root();
   $('nv-pinned').textContent = vis.filter(n => n.pinned).length || '';
   $('nv-tpl').textContent = live.filter(isTemplate).length || '';
-  for (const b of $('nav').querySelectorAll('[data-nav]')) b.classList.toggle('on', b.dataset.nav === scope);
+  for (const b of $('nav').querySelectorAll('[data-nav]')) b.classList.toggle('on', b.dataset.nav === 'tidy' ? !$('tidy').hidden : b.dataset.nav === scope);
   const fl = allFolders().filter(([f]) => f !== wr), parents = new Set(fl.filter(([f]) => !state.pinDirs.includes(f)).map(([f]) => parentOf(f)));
   // With no folders the Tree has only loose notes under this heading, so a first run read "Folders" over notes.
   const fhead = $('nav').querySelector('[data-shut="folders"] span');
@@ -2735,7 +2697,7 @@ function paintNav() {
   const stack = [], unwind = d => { let out = ''; while (stack.length && stack.at(-1)[1] >= d) { const [f, k] = stack.pop(); out += notesIn(f, k + 1); } return out; };
   const twists = f => parents.has(f) || held.has(f), loose = (held.get('/') || []).length;
   const lastOf = (rowsF, i) => { const d = depth(rowsF[i][0]); let j = i + 1; while (j < rowsF.length && depth(rowsF[j][0]) > d) j++; return j >= rowsF.length || depth(rowsF[j][0]) < d; };
-  const dirs = rowsF => rowsF.map(([f], i) => unwind(depth(f)) + (shown(f) && stack.push([f, depth(f)]) ? '' : '') + `<button class="nv${navPick.has(f) ? ' fpick' : ''}${lastOf(rowsF, i) ? ' last' : ''}${parents.has(f) ? ' parent' : ''} adds" data-folder="${escapeAttr(f)}" draggable="true" style="--d:${depth(f)}" title="${escapeAttr(f)} · ${num(sums.get(f) || 0)} note${(sums.get(f) || 0) === 1 ? '' : 's'}"><span class="tw${shown(f) ? '' : ' shut'}"${twists(f) ? ` data-twist="${escapeAttr(f)}"` : ''}>${twists(f) ? CHEV : ''}</span>${FOLDER}<span>${escapeHtml(f.split('/').pop())}</span><i>${num(sums.get(f) || 0)}</i><b class="nt-add" data-newin="${escapeAttr(f)}" title="New note here"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></b></button>`).join('') + unwind(0);
+  const dirs = rowsF => rowsF.map(([f], i) => unwind(depth(f)) + (shown(f) && stack.push([f, depth(f)]) ? '' : '') + `<button class="nv${navPick.has(f) ? ' fpick' : ''}${lastOf(rowsF, i) ? ' last' : ''}${parents.has(f) ? ' parent' : ''} adds" data-folder="${escapeAttr(f)}" draggable="true" style="--d:${depth(f)}" title="${escapeAttr(f)} · ${num(sums.get(f) || 0)} note${(sums.get(f) || 0) === 1 ? '' : 's'}"><span class="tw${shown(f) ? '' : ' shut'}"${twists(f) ? ` data-twist="${escapeAttr(f)}"` : ''}>${twists(f) ? CHEV : ''}</span>${FOLDER}<span>${escapeHtml(f.split('/').pop())}</span><i>${num(sums.get(f) || 0)}</i><b class="nt-add" data-newin="${escapeAttr(f)}" title="New note here">${ICON.plus}</b></button>`).join('') + unwind(0);
   const boxes = [$('nav-pinned'), $('nav-folders')], box = boxes[1], from = boxes.indexOf(document.activeElement?.parentNode), at = from > -1 ? document.activeElement.dataset : null;
   pinList = pinKeys(vis.filter(n => n.pinned).sort(cmp).map(n => n.id)).filter(k => k[0] !== '/' || owner.has(k.slice(1)));
   $('nav-pinned-sec').hidden = !pinList.length;
@@ -2751,12 +2713,17 @@ function paintNav() {
     + (tc.length > TAG_CAP + 3 ? `<button class="nv nv-more" data-moretags><b class="hash"></b><span>${cut ? `All ${num(tc.length)} tags` : 'Fewer'}</span></button>` : '')
     || '<p class="nav-empty">Type #idea in a note to tag it</p>');
   $('nav-saved-sec').hidden = !state.saved.length;
-  $('nav-saved').innerHTML = state.saved.map(x => `<button class="nv${x === q ? ' on' : ''}" data-q="${escapeAttr(x)}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M19.5 19.5l-3.6-3.6"/></svg><span>${escapeHtml(x)}</span><b class="unsave" data-unsave="${escapeAttr(x)}" title="Remove" aria-label="Remove saved search">×</b></button>`).join('');
+  $('nav-saved').innerHTML = state.saved.map(x => `<button class="nv${x === q ? ' on' : ''}" data-q="${escapeAttr(x)}">${ICON.search}<span>${escapeHtml(x)}</span><b class="unsave" data-unsave="${escapeAttr(x)}" title="Remove" aria-label="Remove saved search">×</b></button>`).join('');
   for (const sec of $('nav').querySelectorAll('[data-sec]')) sec.classList.toggle('shut', shut.has(sec.dataset.sec));
 }
 
 const TREE_CAP = 100, more = new Map();
-const treeHome = () => !state.query.trim() && state.scope === 'all';
+// Phones open Notes on Recent, a flat list with previews whose rows can be swiped; the tree is its Folders chip. Per device.
+const PVIEW = 'npplus.phone-view';
+let phoneView = localStorage.getItem(PVIEW) === 'folders' ? 'folders' : 'recent';
+const setPhoneView = v => { phoneView = v; try { localStorage.setItem(PVIEW, v); } catch {} };
+const atHome = () => !state.query.trim() && state.scope === 'all';
+const treeHome = () => atHome() && !(isPhone() && phoneView === 'recent');
 function toTree() {
   el.q.value = state.query = '';
   setScope('all');
@@ -2771,6 +2738,7 @@ function foldDir(k) {
 
 // Shows a folder where it lives: back to the tree, unfolded down to it.
 function openDir(f) {
+  if (isPhone()) setPhoneView('folders');
   unfoldTo(f);
   setScope('all');
 }
@@ -2858,14 +2826,16 @@ function placeFoot() {
   el.etools.toggleAttribute('data-tauri-drag-region', up);
   el.app.classList.toggle('bar-tools', up);
 }
-const BAR = matchMedia('(min-width: 901px) and (hover: hover)');
+const BAR = matchMedia('(min-width: 901px) and (hover: hover), (min-width: 701px) and (pointer: fine) and (hover: hover)');
 
-// The sidebar is the tree while you're in All notes, and the list (with a way back) for a search, a tag or a place.
+// The sidebar is the tree while you're in All notes (a phone's Recent view is the list), and the list with a way back for a search, a tag or a place.
 function showTree() {
   const on = treeHome();
+  const home = atHome(), was = el.side.classList.contains('at-notes');
+  el.side.classList.toggle('at-notes', home);
+  if (home !== was) home ? layerPop('pagelist') : layerPush('pagelist', { scope: state.scope, tags: [...state.tags], q: state.query });
   if (el.side.classList.contains('nav-level') === on) return;
   el.side.classList.toggle('nav-level', on);
-  on ? layerPop('pagelist') : layerPush('pagelist', { scope: state.scope, tags: [...state.tags], q: state.query });
   if (!on) requestAnimationFrame(paintRows);
 }
 
@@ -2880,19 +2850,20 @@ async function askFolder(parent = '') {
   return f;
 }
 
-export async function moveToFolder(ids, f) {
-  ids = lockedOut(ids);
-  f = store.folderOf(f);
-  const hit = [].concat(ids).map(id => store.notes.get(id)).filter(n => n && n.folder !== f);
+export const moveToFolder = (ids, f) => moveNotes([].concat(ids).map(id => [id, f]));
+async function moveNotes(pairs) {
+  const to = new Map(pairs.map(([id, f]) => [id, store.folderOf(f)]));
+  const hit = lockedOut([...to.keys()]).map(id => store.notes.get(id)).filter(n => n && n.folder !== to.get(n.id));
   if (!hit.length) return;
+  const dirs = new Set(hit.map(n => to.get(n.id))), f = dirs.size === 1 ? [...dirs][0] : `${num(dirs.size)} folders`;
   if (hit.length > 20) await bulkSnapshot(`Before moving ${num(hit.length)} notes to ${f || 'no folder'}`);
   const was = hit.map(n => [n.id, n.folder]);
-  hit.forEach(n => store.update(n.id, { folder: f }, { silent: hit.length > 1, keep: true }));
+  hit.forEach(n => store.update(n.id, { folder: to.get(n.id) }, { silent: hit.length > 1, keep: true }));
   folderMoved(hit);
   const many = hit.length > 1 && `${num(hit.length)} notes`;
-  toast(f ? `${many ? many + ' moved' : 'Moved'} to ${f}` : `${many || 'Note'} removed from folder`, 5000, {
+  toast(f ? `${many ? many + ' moved' : 'Moved'} to ${f}` : `${many || 'Note'} removed from folder`, hit.length > 1 ? 8000 : 5000, {
     label: 'Undo', run: () => {
-      const back = was.filter(([id]) => store.notes.get(id)?.folder === f);
+      const back = was.filter(([id]) => store.notes.get(id)?.folder === to.get(id));
       back.forEach(([id, folder]) => store.update(id, { folder }, { silent: back.length > 1, keep: true }));
       folderMoved(back.map(([id]) => store.notes.get(id)));
       toast(back.length === 1 ? 'Moved back' : `Moved ${num(back.length)} notes back`);
@@ -2967,7 +2938,7 @@ function applyLock() {
   $('lock-chip').hidden = !on || gone || state.reading;
   const lk = !!loaded && !gone && !!isLocked(loaded), lb = $('lock-btn');
   lb.classList.toggle('on', lk);
-  lb.querySelector('path').setAttribute('d', lk ? 'M8.5 10.5V8a3.5 3.5 0 017 0v2.5' : 'M8.5 10.5V8a3.5 3.5 0 017 0');
+  lb.innerHTML = lk ? ICON.lock : ICON.unlock;
   lb.title = keyHint(lk ? 'Unlock note' : 'Lock note (read-only)', 'lock');
   lb.setAttribute('aria-label', lk ? 'Unlock note' : 'Lock note');
   lb.hidden = gone;
@@ -2994,8 +2965,10 @@ function folderMoved(hit) {
 
 function folderMenu(x, y, ids, above) {
   ids = [].concat(ids);
-  const n = ids.length === 1 && store.notes.get(ids[0]);
+  const n = ids.length === 1 && store.notes.get(ids[0]), near = n ? likely(n.id) : [];
   openMenu(x, y, [
+    ...near.map(f => [`${spaces.rel(f)} (suggested)`, 'folder', () => moveToFolder(ids, f)]),
+    near.length && null,
     ...allFolders().map(([f]) => [(n && f === n.folder ? '● ' : '') + f, 'folder', () => moveToFolder(ids, f)]),
     null,
     ['New folder…', 'plus', () => askFolder().then(f => f && moveToFolder(ids, f))],
@@ -3030,12 +3003,14 @@ function bindNav() {
   const nav = $('nav');
   addEventListener('keydown', e => { if (e.key === 'Escape' && navPick.size) { navPick.clear(); paintNav(); } });
   $('place-back').onclick = toTree;
-  matchMedia('(max-width: 700px)').addEventListener('change', () => { placeFoot(); refreshList(); });
-  matchMedia('(max-width: 900px)').addEventListener('change', () => { placeFoot(); applyRows(); refreshList(); });
+  matchMedia('(max-width: 700px)').addEventListener('change', () => { placeFoot(); refreshList(); applyRows(); });
+  NARROW.addEventListener('change', () => { placeFoot(); applyRows(); refreshList(); });
   BAR.addEventListener('change', placeFoot);
-  matchMedia('(max-width: 900px)').addEventListener('change', () => {
+  NARROW.addEventListener('change', () => {
     if (!isMobile() && state.side !== (deskSide ?? true)) toggleSide(deskSide ?? true, false);
+    fitPanes();
   });
+  ROOMY.addEventListener('change', fitPanes);
   nav.addEventListener('click', e => {
     const t = e.target, tw = t.closest('[data-twist]'), sh = t.closest('[data-shut]'), un = t.closest('[data-unsave]');
     if (tw || sh) {
@@ -3063,6 +3038,7 @@ function bindNav() {
     }
     if (n === 'tasks') return openTodos();
     if (n === 'cal') return openCalendar();
+    if (n === 'tidy') return $('tidy').hidden ? openTidy() : closeTidy();
     if (q !== undefined) { el.q.value = state.query = state.query.trim() === q ? '' : q; el.list.scrollTop = 0; refreshList(); }
     else if (f !== undefined && f !== '/' && spaces.on() && (add || e.shiftKey)) {
       const rowsF = [...$('nav').querySelectorAll('[data-folder]')].map(x => x.dataset.folder), a = rowsF.indexOf(navAnchor), z = rowsF.indexOf(f);
@@ -3200,6 +3176,9 @@ export function openPeek(id) {
   if (!n || n.deleted) return;
   commit();
   closePeek();
+  // It sits in the page it was opened from: the graph, or Tidy up.
+  const host = $('tidy').hidden ? $('graph').querySelector('.gcard') : $('tidy').querySelector('.dlg');
+  if ($('peek').parentNode !== host) host.append($('peek'));
   peek = { id, src: n.body, timer: 0 };
   paneHist.delete(el.peek);
   layerPush('peek', id);
@@ -3235,7 +3214,7 @@ export function closePeek(open = false) {
   live.setSource('', el.peek);
   if (id === loaded) loadActive();
   if (split?.id === id) loadSplit();
-  if (open) { graph.close(); openNote(id, { focus: true }); }
+  if (open) { graph.close(); closeTidy(); openNote(id, { focus: true }); }
   else graph.refresh();
 }
 
@@ -3401,17 +3380,23 @@ let tdView = 'mine', tdMax = 300, tdOld = false, tdDone = false;
 try { tdView = TD_VIEWS.find(v => v === localStorage.getItem(TD_VIEW)) || 'mine'; } catch {}
 const tdSet = v => { tdView = v; tdMax = 300; try { localStorage.setItem(TD_VIEW, v); } catch {} };
 
-const pageMark = () => el.app.classList.toggle('tasks-page', !el.todos.hidden && el.todos.classList.contains('page'));
+const pageMark = () => {
+  const up = o => !o.hidden && o.classList.contains('page');
+  el.app.classList.toggle('tasks-page', up(el.todos));
+  el.app.classList.toggle('tidy-page', up($('tidy')));
+  $('nav').querySelector('[data-nav=tidy]').classList.toggle('on', !$('tidy').hidden);
+};
 const place = o => {
-  const host = innerWidth > 900 ? el.main : document.body;
+  const host = isMobile() ? document.body : el.main;
   if (o.parentNode !== host) host.append(o);
   o.classList.toggle('page', host === el.main);
   pageMark();
 };
-const leavePages = () => { el.todos.classList.contains('page') && closeTodos(); el.history.classList.contains('page') && closeHistory(); $('graph').classList.contains('page') && graph.close(); };
-addEventListener('resize', () => { !el.todos.hidden && place(el.todos); !el.history.hidden && place(el.history); !$('graph').hidden && place($('graph')); });
+const leavePages = () => { el.todos.classList.contains('page') && closeTodos(); $('tidy').classList.contains('page') && closeTidy(); el.history.classList.contains('page') && closeHistory(); $('graph').classList.contains('page') && graph.close(); };
+addEventListener('resize', () => { !el.todos.hidden && place(el.todos); !$('tidy').hidden && place($('tidy')); !el.history.hidden && place(el.history); !$('graph').hidden && place($('graph')); });
 
 export function openTodos() {
+  closeTidy();
   place(el.todos);
   el.todos.hidden = false;
   pageMark();
@@ -3508,6 +3493,158 @@ function addTodo(text) {
   paintTodos();
 }
 
+// Tidy up: what is out of place, with a suggestion for each, so a messy library can be sorted in a few clicks. js/tidy.js decides, this shows and does it.
+const TY_SKIP = 'npplus.tidy-skip', TY_CAP = 6, YEAR = 365 * 864e5;
+let tySkip = new Set(), ty = null;
+try { tySkip = new Set([].concat(JSON.parse(localStorage.getItem(TY_SKIP)) || []).filter(x => typeof x === 'string')); } catch {}
+const saveTySkip = () => { try { localStorage.setItem(TY_SKIP, JSON.stringify([...tySkip].slice(-2000))); } catch {} };
+const wordsIn = n => search.wordsOf(n.id);
+
+// Where a note could go, for the Move menus: folders holding notes like it, best first.
+let learned = { at: 0 };
+function likely(id, max = 2) {
+  const n = store.notes.get(id);
+  if (!n || isTemplate(n)) return [];
+  if (Date.now() - learned.at > 15000 || learned.root !== spaces.root()) learned = { at: Date.now(), root: spaces.root(), model: tidy.learn(sortable().filter(x => x.folder !== spaces.root()), wordsIn) };
+  return tidy.rank(n, learned.model, wordsIn).filter(x => x.points >= 1.3 && x.folder !== n.folder).slice(0, max).map(x => x.folder);
+}
+const sortable = () => store.live().filter(n => { const m = store.meta(n); return !isTemplate(n) && spaces.has(n) && !m.archived && !m.todo; });
+
+function tidyPlan() {
+  const base = spaces.root(), all = sortable(), mine = all.filter(n => !isLocked(n.id)), now = Date.now(), skip = (k, n) => tySkip.has(k + ':' + n.id);
+  if (!ty.model || ty.cost < 200) {
+    const t0 = performance.now();
+    ty.model = tidy.learn(all.filter(n => n.folder !== base && !store.isDaily(n)), wordsIn);
+    ty.picks = new Map();
+    ty.cost = performance.now() - t0;
+  }
+  const pick = n => { const had = ty.picks.get(n.id); if (had?.at === n.updated) return had.to; const to = tidy.suggest(n, ty.model, wordsIn); ty.picks.set(n.id, { at: n.updated, to }); return to; };
+  const copies = copySets().filter(g => spaces.has(g.into)), twins = new Set(copies.flatMap(g => [g.into, ...g.rest]).map(n => n.id));
+  const thin = mine.filter(n => !n.pinned && !twins.has(n.id) && now - n.updated > 864e5 && tidy.thin(n) && !skip('t', n)), bare = new Set(thin.map(n => n.id));
+  const groups = new Map(), rest = [], put = (f, n, why, made) => (groups.get(f) || groups.set(f, { folder: f, made, notes: [] }).get(f)).notes.push({ n, why });
+  if (state.dailyDir) for (const n of looseDaily()) if (!isLocked(n.id) && !store.meta(n).archived && !skip('f', n)) put(dailyDir(), n, ['daily note'], !allFolders().some(([f]) => f === dailyDir()));
+  for (const n of mine) {
+    if (n.folder !== base || store.isDaily(n) || twins.has(n.id) || bare.has(n.id) || skip('f', n)) continue;
+    const to = pick(n);
+    to ? put(to.folder, n, to.why) : rest.push(n);
+  }
+  const made = tidy.gather(rest, allFolders().map(([f]) => f)), homed = new Set(made.flatMap(g => g.notes));
+  for (const g of made) for (const n of g.notes) put((base ? base + '/' : '') + (ty.names.get(g.folder) || g.folder), n, [], g.folder);
+  const filing = new Set([...groups.values()].flatMap(g => g.notes.map(x => x.n.id)));
+  const old = mine.filter(n => now - n.updated > YEAR && !n.pinned && !filing.has(n.id) && !bare.has(n.id) && !twins.has(n.id) && !store.isDaily(n) && !skip('o', n) && !store.backlinks(n.id).length).sort((a, b) => a.updated - b.updated), aged = new Set(old);
+  return {
+    groups: [...groups.values()].sort((a, b) => b.notes.length - a.notes.length), copies, thin, old,
+    lost: rest.filter(n => !homed.has(n) && !aged.has(n)).sort((a, b) => b.updated - a.updated),
+    tags: tidy.sameTags(store.tagCounts()).map(l => ({ key: 'g:' + l.map(x => x[0]).sort().join(','), l })).filter(g => !tySkip.has(g.key)),
+  };
+}
+
+function paintTidy() {
+  if ($('tidy').hidden) return;
+  const p = ty.plan = tidyPlan(), box = $('ty-list'), top = box.scrollTop, s = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
+  const act = (k, ico, title) => `<button type="button" class="ty-b" data-do="${k}" title="${title}" aria-label="${title}">${ICON[ico]}</button>`;
+  const row = (n, why, acts) => `<div class="ty-row" data-id="${n.id}"><button type="button" class="ty-t" data-do="look" title="${escapeAttr(excerpt(n).slice(0, 200) || 'No more text')}">${n.icon ? n.icon + ' ' : ''}${escapeHtml(n.title)}</button><span class="ty-why">${escapeHtml(why)}</span>${acts}</div>`;
+  // Long lists show a few rows until asked; the button acts on all of them, so it says how many.
+  const list = (key, rows) => { const all = ty.open.has(key), cut = rows.length > TY_CAP + 1 && !all; return (cut ? rows.slice(0, TY_CAP) : rows).join('') + (cut ? `<button type="button" class="ty-more" data-do="more" data-key="${escapeAttr(key)}">Show ${num(rows.length - TY_CAP)} more</button>` : ''); };
+  const sec = (title, note, btn, body) => `<section class="ty-sec"><div class="ty-h"><div><h4>${title}</h4><p>${note}</p></div>${btn}</div>${body}</section>`;
+  const btn = (k, label, pri) => `<button type="button" class="btn${pri ? ' pri' : ''}" data-do="${k}">${label}</button>`;
+  const nFile = p.groups.reduce((t, g) => t + g.notes.length, 0), out = [];
+  if (p.groups.length) out.push(sec('Put into folders', 'Matched by what is already in each folder. Nothing moves until you say so.', btn('file-all', `Move ${nFile === 1 ? 'it' : `all ${num(nFile)}`}`, true),
+    p.groups.map((g, i) => `<div class="ty-grp" data-g="${i}"><div class="ty-gh">${FOLDER}<b>${escapeHtml(spaces.rel(g.folder).replaceAll('/', ' / '))}</b>${g.made ? '<em>New folder</em>' : ''}<i>${num(g.notes.length)}</i>${typeof g.made === 'string' ? act('name', 'pencil', 'Change the folder’s name') : ''}<button type="button" class="linkbtn" data-do="file">Move ${num(g.notes.length)}</button></div>${
+      list('f:' + g.folder, g.notes.map(({ n, why }) => row(n, why.join(', '), act('to', 'folder', 'Pick another folder') + act('keep-f', 'x', 'Leave it where it is'))))}</div>`).join('')));
+  if (p.copies.length) out.push(sec('Merge copies', `${s(p.copies.length, 'note has', 'notes have')} more than one copy.`, btn('copies', 'Review and merge…'),
+    list('copies', p.copies.map(g => row(g.into, `${num(g.rest.length + 1)} copies, ${g.same ? 'same text' : 'text differs'}`, '')))));
+  if (p.tags.length) out.push(sec('Join tags that mean the same', 'Pick the spelling to keep.', p.tags.length > 1 ? btn('tags-all', `Join all ${num(p.tags.length)}`) : '',
+    p.tags.map((g, i) => { const keep = ty.keep.get(g.key) || g.l[0][0]; return `<div class="ty-row ty-tags" data-g="${i}"><div>${g.l.map(([t, c]) => `<button type="button" class="${t === keep ? 'on' : ''}" aria-pressed="${t === keep}" data-do="keep-tag" data-tag="${escapeAttr(t)}" style="--h:${hue(t)}">#${escapeHtml(t)}<i>${num(c)}</i></button>`).join('')}</div><button type="button" class="linkbtn" data-do="tags">Join as #${escapeHtml(keep)}</button>${act('skip-tag', 'x', 'They are different tags')}</div>`; }).join('')));
+  if (p.thin.length) out.push(sec('Clear out scraps', 'Three words or fewer, untouched since yesterday.', btn('trash-all', `Move ${p.thin.length === 1 ? 'it' : `all ${num(p.thin.length)}`} to trash`),
+    list('thin', p.thin.map(n => row(n, 'Edited ' + edited(n.updated), act('trash', 'trash', 'Move to trash') + act('keep-t', 'x', 'Keep it'))))));
+  if (p.old.length) out.push(sec('Archive what you have stopped using', 'Not edited in over a year, and no note links to them. Archived notes stay searchable with is:archived.', btn('archive-all', `Archive ${p.old.length === 1 ? 'it' : `all ${num(p.old.length)}`}`),
+    list('old', p.old.map(n => row(n, `Edited ${fmt(n.updated)}`, act('archive', 'archive', 'Archive') + act('keep-o', 'x', 'Keep it in your notes'))))));
+  if (p.lost.length) out.push(sec('No obvious home', 'File these yourself. The more you file, the better the suggestions get.', btn('show-lost', 'Show them in the list'),
+    list('lost', p.lost.map(n => row(n, 'Edited ' + edited(n.updated), act('to', 'folder', 'Move to a folder') + act('keep-f', 'x', 'Leave it where it is'))))));
+  const left = nFile + p.copies.length + p.tags.length + p.thin.length + p.old.length;
+  $('ty-count').textContent = left ? s(left, 'suggestion') : '';
+  box.innerHTML = (left ? '' : `<div class="ty-done">${ICON.select}<b>All tidy</b><p>${p.lost.length ? 'Nothing else to suggest right now.' : 'Every note has its place.'}</p></div>`) + out.join('')
+    + (tySkip.size ? `<button type="button" class="ty-more ty-reset" data-do="reset">Suggest the ${num(tySkip.size)} you left alone again</button>` : '');
+  box.scrollTop = top;
+}
+
+export function openTidy() {
+  closeTodos();
+  commit();
+  ty = { model: null, cost: 0, picks: new Map(), names: new Map(), keep: new Map(), open: new Set(), plan: null };
+  place($('tidy'));
+  $('tidy').hidden = false;
+  pageMark();
+  layerPush('tidy');
+  paintTidy();
+  $('ty-list').scrollTop = 0;
+  paintMnav();
+}
+
+function closeTidy() {
+  if ($('tidy').hidden) return;
+  closePeek();
+  $('tidy').hidden = true;
+  ty = null;
+  pageMark();
+  layerPop('tidy');
+  paintMnav();
+}
+
+// Each [from, to]: a note holding both spellings loses one, the rest are renamed.
+async function joinTags(pairs) {
+  commit();
+  const done = [], hit = store.live().filter(n => pairs.some(([a]) => n.tags.includes(a))).length;
+  if (hit > 20) await bulkSnapshot(`Before joining tags in ${num(hit)} notes`);
+  for (const [from, to] of pairs) {
+    for (const n of store.live()) if (n.tags.includes(from) && n.tags.includes(to)) { const d = store.untag(n.id, from); if (d) done.push(d); }
+    done.push(...store.retag(from, to));
+    if (state.tags.delete(from)) state.tags.add(to);
+  }
+  const ids = new Set(done.map(d => d.id));
+  ids.forEach(reloadNote);
+  refreshList();
+  if (!done.length) return toast('Those tags are only in code, links or locked notes');
+  const to = [...new Set(pairs.map(p => p[1]))];
+  toast(`Joined ${to.length === 1 ? `as #${to[0]}` : `${num(to.length)} sets of tags`} in ${num(ids.size)} note${ids.size === 1 ? '' : 's'}`, 8000, { label: 'Undo', run: () => {
+    commit();
+    const kept = new Set();
+    for (const d of done.reverse()) { const n = store.notes.get(d.id); if (n && !n.deleted && n.body === d.body) store.update(d.id, { body: d.was }); else kept.add(d.id); }
+    ids.forEach(reloadNote);
+    refreshList();
+    toast(kept.size ? `Undone, except ${num(kept.size)} note${kept.size === 1 ? '' : 's'} changed since` : 'Tags are back as they were');
+  } });
+}
+
+async function tidyAct(b) {
+  const p = ty.plan, k = b.dataset.do, id = b.closest('[data-id]')?.dataset.id, g = +b.closest('[data-g]')?.dataset.g;
+  const leave = key => { tySkip.add(key); saveTySkip(); paintTidy(); }, moves = g => g.notes.map(({ n }) => [n.id, g.folder]);
+  const joins = g => { const keep = ty.keep.get(g.key) || g.l[0][0]; return g.l.filter(([t]) => t !== keep).map(([t]) => [t, keep]); };
+  if (k === 'look') return openPeek(id);
+  if (k === 'more') { ty.open.add(b.dataset.key); return paintTidy(); }
+  if (k === 'reset') { tySkip.clear(); saveTySkip(); return paintTidy(); }
+  if (k.startsWith('keep-') && id) return leave(`${k.slice(5)}:${id}`);
+  if (k === 'skip-tag') return leave(p.tags[g].key);
+  if (k === 'keep-tag') { ty.keep.set(p.tags[g].key, b.dataset.tag); return paintTidy(); }
+  if (k === 'to') return pickFolder([id], b);
+  if (k === 'name') {
+    const made = p.groups[g].made, name = await modal({ title: 'Name the new folder', value: ty.names.get(made) || made, ok: 'Save' }), f = name && store.folderOf(name);
+    if (f && ty) { ty.names.set(made, f); paintTidy(); }
+    return;
+  }
+  if (k === 'file') return moveNotes(moves(p.groups[g]));
+  if (k === 'file-all') return moveNotes(p.groups.flatMap(moves));
+  if (k === 'tags') return joinTags(joins(p.tags[g]));
+  if (k === 'tags-all') return joinTags(p.tags.flatMap(joins));
+  if (k === 'copies') return onCommand('merge-copies');
+  if (k === 'trash') return onCommand('delete-many', [id]);
+  if (k === 'trash-all') return onCommand('delete-many', p.thin.map(n => n.id));
+  if (k === 'archive') return archive([id], true);
+  if (k === 'archive-all') { const ids = p.old.map(n => n.id); if (ids.length > 20) await bulkSnapshot(`Before archiving ${num(ids.length)} notes`); return archive(ids, true); }
+  if (k === 'show-lost') { closeTidy(); settled(() => showSearch('is:unfiled')); }
+}
+
 function closeTodos() {
   if (el.todos.hidden) return;
   el.todos.hidden = true;
@@ -3528,80 +3665,11 @@ const tasksIn = (notes, keep = () => true) => {
     return keep(r) ? [r] : [];
   }));
 };
-const REPEAT = '<svg viewBox="0 0 24 24"><path d="M4 11a7 7 0 0112-4.9L18 8M20 13a7 7 0 01-12 4.9L6 16"/><path d="M18 3.5V8h-4.5M6 20.5V16h4.5"/></svg>';
+const REPEAT = ICON.repeat;
 const soonLabel = at => {
   const d = Math.round((new Date(at).setHours(0, 0, 0, 0) - dayStartAt()) / 864e5);
   return d < 0 ? (d === -1 ? 'Yesterday' : `${-d} days late`) : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days`;
 };
-export function paintDue() {
-  const box = $('due-sec');
-  if (!box || !state.rail) return;
-  const { at, look, n, days, late, note } = state.due, today = dayStartAt(), tomorrow = dayStartAt(1), end = dayStartAt(days + 1);
-  const list = at === 'off' ? [] : dedupe(dueTasks().filter(t => !t.done && t.at && t.at < end && (late || t.at >= today))).sort((a, b) => a.at - b.at);
-  el.rail.dataset.dueAt = duePeek.at || at;
-  box.dataset.look = duePeek.look || look;
-  box.hidden = !list.length;
-  if (!list.length) return;
-  const mineN = list.filter(t => t.inbox).length;
-  $('due-head').innerHTML = `Coming up${mineN ? ` <i class="due-count">${mineN}</i>` : ''}`;
-  $('due-list').innerHTML = list.slice(0, n).map(t => `<div class="due-row${t.at < today ? ' late' : t.at < tomorrow ? ' today' : ''}"><input type="checkbox" data-due="${t.n.id}" data-dl="${t.line}"${alsoAttr(t)} aria-label="Done"><button class="due-text" data-due-open="${t.n.id}" data-dl="${t.line}"${t.inbox || t.n.id === loaded ? '' : ` title="${escapeAttr(t.n.title)}"`}><span>${escapeHtml(t.text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b || a).replace(/(\*\*|__|~~|==|`)/g, ''))}</span><small>${t.every ? `<i title="Repeats ${escapeAttr(t.every)}">${REPEAT}</i>` : ''}${soonLabel(t.at)}${note && !t.inbox && t.n.id !== loaded ? `<b>${escapeHtml(t.n.title)}</b>` : ''}</small></button></div>`).join('')
-    + (list.length > n ? `<button class="due-more" data-due-all>${list.length - n} more in Tasks</button>` : '');
-}
-
-let duePeek = {};
-function setDue(k, v) {
-  state.due = { ...state.due, [k]: v };
-  saveUI();
-  paintDue();
-  paintSettings();
-  paintDueMenu();
-}
-const peekDue = p => { duePeek = p; paintDue(); };
-
-function paintDueMenu() {
-  const m = $('duemenu');
-  if (m.hidden) return;
-  for (const b of m.querySelectorAll('[data-dk]')) b.classList.toggle('on', String(state.due[b.dataset.dk]) === b.dataset.dv);
-}
-
-function openDueMenu(btn) {
-  const m = $('duemenu');
-  m.hidden = false;
-  layerPush('duemenu');
-  btn.classList.add('on');
-  paintDueMenu();
-  const r = btn.getBoundingClientRect(), rail = el.rail.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-  const x = rail.left - w - 10 >= 8 ? rail.left - w - 10 : r.right - w;
-  const vv = visualViewport, vt = vv?.offsetTop || 0, vh = vv?.height || innerHeight;
-  m.style.transform = `translate(${Math.max(8, Math.min(x, innerWidth - w - 8))}px, ${Math.max(vt + 8, Math.min(r.top - 6, vt + vh - h - 8))}px)`;
-}
-
-function closeDueMenu() {
-  if ($('duemenu').hidden) return;
-  $('duemenu').hidden = true;
-  layerPop('duemenu');
-  document.querySelector('.due-opt').classList.remove('on');
-  peekDue({});
-}
-
-function bindDueMenu() {
-  const m = $('duemenu');
-  $('dm-looks').innerHTML = LOOKS.map(([id, name], i) => `<button data-dk="look" data-dv="${id}"><i>${String(i + 1).padStart(2, '0')}</i>${name}</button>`).join('');
-  m.addEventListener('click', e => {
-    const b = e.target.closest('[data-dk]');
-    if (b) return setDue(b.dataset.dk, typeof state.due[b.dataset.dk] === 'number' ? +b.dataset.dv : b.dataset.dv);
-    if (e.target.closest('#dm-more')) { closeDueMenu(); settled(() => { openSettings('tasks'); $('due-group').scrollIntoView({ block: 'start' }); }); }
-  });
-  m.addEventListener('mouseover', e => {
-    const b = e.target.closest('[data-dk="look"], [data-dk="at"]:not([data-dv="off"])');
-    if (b && duePeek[b.dataset.dk] !== b.dataset.dv) peekDue({ [b.dataset.dk]: b.dataset.dv });
-  });
-  for (const g of m.querySelectorAll('#dm-looks, #dm-at')) g.addEventListener('mouseleave', () => peekDue({}));
-  addEventListener('pointerdown', e => !m.hidden && !m.contains(e.target) && !e.target.closest('[data-due-set]') && closeDueMenu(), true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { e.preventDefault(); e.stopPropagation(); closeDueMenu(); } }, true);
-  addEventListener('resize', closeDueMenu);
-}
-
 const dueTasks = () => { const inbox = inboxNote()?.id; return tasksIn(todoNotes().filter(n => n.id === inbox || n.body.includes('@remind')), t => t.at || t.inbox); };
 const dupKey = t => `${t.text.toLowerCase().replace(/\s+/g, ' ')}\n${t.at ? dayKey(t.at) : ''}\n${t.every || ''}`;
 const dedupe = (list, rank = () => 0) => {
@@ -3628,7 +3696,7 @@ function paintTdCal() {
   }
   const x = by.get(dayKey(tc.day)) || { made: [], edited: [], due: [] }, day = new Date(tc.day), due = x.due.sort((a, b) => a.at - b.at);
   const notes = [...new Map([...x.made, ...x.edited].map(n => [n.id, n])).values()].sort((a, b) => b.updated - a.updated).slice(0, 6);
-  box.innerHTML = `<div class="tc-h"><h2>${first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2><button class="btn sm ghost" data-tc="today">Today</button><button class="ibtn" data-tc="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="ibtn" data-tc="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
+  box.innerHTML = `<div class="tc-h"><h2>${first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2><button class="btn sm ghost" data-tc="today">Today</button><button class="ibtn" data-tc="-1" aria-label="Previous month">${ICON.chevleft}</button><button class="ibtn" data-tc="1" aria-label="Next month">${ICON.chevright}</button></div>
     <div class="tc-grid">${grid}</div>
     <div class="tc-key"><span><i class="a"></i>Reminder</span><span><i></i>Note edited</span></div>
     <section class="tc-day"><h3>${day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h3><p class="tc-mute">${due.length ? `${due.length} reminder${due.length === 1 ? '' : 's'}` : 'No reminders'}</p>
@@ -3742,23 +3810,22 @@ export function pickWhen(rect, at = null, { clear = !!at } = {}) {
     let day = at ? mid(at) : null, mins = at ? new Date(at).getHours() * 60 + new Date(at).getMinutes() : 540, view = new Date((day || new Date()).getFullYear(), (day || new Date()).getMonth(), 1);
     const tl = m => new Date(2000, 0, 1, m / 60 | 0, m % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const short = m => tl(m).replace(':00', '').replace(' ', '').toLowerCase();
-    const ico = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
     const now = new Date(), w = now.getDay(), off = d => +new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
     const QUICK = [
-      ['Today', off(0), ico('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>')],
-      ['Tomorrow', off(1), ico('<path d="M4 17h16M7 17a5 5 0 0110 0M12 7v3M5.5 10.5l1.5 1.5M18.5 10.5L17 12"/>')],
-      ['Weekend', off((6 - w + 7) % 7 || 7), ico('<path d="M5 11V8.5A1.5 1.5 0 016.5 7h11A1.5 1.5 0 0119 8.5V11"/><path d="M3.5 11A1.5 1.5 0 015 12.5V14h14v-1.5a1.5 1.5 0 013 0V18H2v-5.5A1.5 1.5 0 013.5 11zM5 18v1.5M19 18v1.5"/>')],
-      ['Next week', off((8 - w) % 7 || 7), ico('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M10 14.5h5M13 12.5l2 2-2 2"/>')],
+      ['Today', off(0), ICON.sun],
+      ['Tomorrow', off(1), ICON.sunrise],
+      ['Weekend', off((6 - w + 7) % 7 || 7), ICON.sofa],
+      ['Next week', off((8 - w) % 7 || 7), ICON.nextweek],
     ];
     const TIMES = [540, 720, 900, 1080];
     const scrim = Object.assign(document.createElement('div'), { className: 'when-scrim' }), box = Object.assign(document.createElement('div'), { className: 'when' });
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Pick a date and time');
-    box.innerHTML = `<label class="when-type">${ico('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/>')}<input class="when-in" placeholder="Type a date — fri 3pm, oct 12, in 2 days" autocomplete="off" enterkeyhint="done" spellcheck="false"></label>
+    box.innerHTML = `<label class="when-type">${ICON.cal}<input class="when-in" placeholder="Type a date — fri 3pm, oct 12, in 2 days" autocomplete="off" enterkeyhint="done" spellcheck="false"></label>
       <div class="when-quick">${QUICK.map(([l, t, i]) => `<button type="button" data-q="${t}">${i}<span>${l}</span><small>${new Date(t).toLocaleDateString('en-US', t - off(0) < 7 * 864e5 ? { weekday: 'short' } : { weekday: 'short', day: 'numeric' })}</small></button>`).join('')}</div>
-      <div class="when-cal"><div class="when-head"><b></b><button type="button" class="ibtn" data-m="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button><button type="button" class="ibtn" data-m="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button></div><div class="when-grid"></div></div>
-      <div class="when-time">${ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}<label class="spick"><select aria-label="Time">${[...Array(48)].map((_, i) => `<option value="${i * 30}">${tl(i * 30)}</option>`).join('')}</select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></label><div class="when-tchips">${TIMES.map(m => `<button type="button" data-t="${m}">${short(m)}</button>`).join('')}</div></div>
-      <div class="when-foot"><p class="when-sum"></p>${clear ? `<button type="button" class="ibtn" data-clear title="Remove the date" aria-label="Remove the date">${ico('<path d="M4 7h16M9.5 7V5h5v2M6.5 7l.8 12.2h9.4L17.5 7"/>')}</button>` : ''}<button type="button" class="btn pri" data-ok>Set</button></div>`;
+      <div class="when-cal"><div class="when-head"><b></b><button type="button" class="ibtn" data-m="-1" aria-label="Previous month">${ICON.chevleft}</button><button type="button" class="ibtn" data-m="1" aria-label="Next month">${ICON.chevright}</button></div><div class="when-grid"></div></div>
+      <div class="when-time">${ICON.clock}<label class="spick"><select aria-label="Time">${[...Array(48)].map((_, i) => `<option value="${i * 30}">${tl(i * 30)}</option>`).join('')}</select>${ICON.chevdown}</label><div class="when-tchips">${TIMES.map(m => `<button type="button" data-t="${m}">${short(m)}</button>`).join('')}</div></div>
+      <div class="when-foot"><p class="when-sum"></p>${clear ? `<button type="button" class="ibtn" data-clear title="Remove the date" aria-label="Remove the date">${ICON.trash}</button>` : ''}<button type="button" class="btn pri" data-ok>Set</button></div>`;
     const sel = box.querySelector('select'), inp = box.querySelector('.when-in'), sum = box.querySelector('.when-sum'), grid = box.querySelector('.when-grid'), ws = weekStart();
     const time = m => {
       if (![...sel.options].some(o => +o.value === m)) sel.add(new Option(tl(m), m), [...sel.options].find(o => +o.value > m) || null);
@@ -3850,6 +3917,34 @@ async function dateTodo(id, line, has, rect) {
   editTask(id, line, l => l.replace(/\s*@remind\s+(?:\d{4}-\d{2}-\d{2}(?:[ T]\d{1,2}:\d{2})?|[^@\n]*)/i, '').trimEnd() + (v === 'clear' ? '' : ' @remind ' + remind.stamp(v)));
 }
 
+// What js/reminders.js shows and does. Every workspace counts (like the notifications), since a reminder kept in the one you're not in is easily missed;
+// Archives, archived and trashed notes don't.
+const spaceFor = n => spaces.on() && spaces.of(n.folder) !== spaces.current() && spaces.of(n.folder);
+const goReminder = (id, line) => {
+  const n = store.notes.get(id), s = n && spaceFor(n);
+  if (s) switchSpace(s.id);
+  if (isMobile()) { toggleSide(false); if (state.rail) toggleRail(false); }
+  openTaskLine(id, line);
+};
+const remindersApi = {
+  rows: () => dedupe(tasksIn(store.live().filter(n => n.body.includes('@remind') && !isTemplate(n) && !store.meta(n).archived && !n.tags.includes('test-note') && !(spaces.on() && spaces.of(n.folder)?.archive)), t => !t.done && t.at))
+    .map(t => ({ ...t, space: spaceFor(t.n)?.name || '' })),
+  small: () => isMobile(), calm: () => REDUCED.matches,
+  read: text => { const t = text.trim() && todoText(text); return t ? atOf(t) : 0; },
+  add: (text, at) => addTodo(`${todoText(text).replace(REMIND, ' ').replace(/\s+/g, ' ').trim() || 'Reminder'} @remind ${remind.stamp(at)}`),
+  tick: (id, line, also) => toggleTodo(id, line, true, also),
+  later: (id, line, rect) => dateTodo(id, line, false, rect),
+  pick: (rect, at) => pickWhen(rect, at, { clear: false }),
+  open: goReminder,
+  // Home, Tasks and Tidy up have no inspector: there the reminder's own note opens.
+  show: (id, line) => { if (['home-page', 'tasks-page', 'tidy-page'].some(c => el.app.classList.contains(c)) && !isMobile()) return goReminder(id, line); reminders.show(); toggleRail(true); },
+};
+function openReminders() {
+  if (!state.active || !$('tidy').hidden || !el.todos.hidden) return openTodos();
+  toggleRail(true);
+  reminders.show(true);
+}
+
 // The date an add box has read so far, shown beside it before the to-do is added (Tasks and Home).
 function paintWhen(box, text) {
   const v = text.trim(), t = v && todoText(v), at = t && atOf(t), ev = t && remind.EVERY.exec(t), lab = ev && remind.every(ev[1])?.label;
@@ -3859,7 +3954,10 @@ function paintWhen(box, text) {
 
 function bindTodos() {
   el.todos.querySelector('.dimall').onclick = closeTodos;
+  $('tidy').querySelector('.dimall').onclick = $('ty-close').onclick = closeTidy;
+  $('ty-list').onclick = e => { const b = e.target.closest('[data-do]'); if (b && ty) tidyAct(b); };
   $('td-close').onclick = closeTodos;
+  $('td-calb').onclick = () => openCalendar();
   $('td-page').onclick = openTodoNote;
   $('td-q').oninput = () => { tdMax = 300; paintTodos(); };
   $('td-add').onsubmit = e => { e.preventDefault(); addTodo($('td-new').value); $('td-new').value = ''; $('td-when').hidden = true; };
@@ -3982,6 +4080,7 @@ export function openCalendar(at) {
   cal = { y: t.getFullYear(), m: t.getMonth(), day };
   $('cal').hidden = false;
   layerPush('cal');
+  paintMnav();
   paintCal();
   $('cal-grid').querySelector('.sel')?.focus();
 }
@@ -3989,6 +4088,7 @@ export function openCalendar(at) {
 function closeCalendar() {
   if ($('cal').hidden) return;
   $('cal').hidden = true;
+  paintMnav();
   layerPop('cal');
 }
 
@@ -4004,9 +4104,9 @@ function calDays() {
   return by;
 }
 
-const CAL_TASK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>', CAL_DONE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.6 12.4l2.3 2.3 4.6-4.9"/></svg>';
-const CAL_NOTE = '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M10 13h5M10 16.5h5"/></svg>', CAL_EDIT = '<svg viewBox="0 0 24 24"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L9.2 18 5 19z"/></svg>';
-const CAL_TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CAL_TASK = ICON.circle, CAL_DONE = ICON.select;
+const CAL_NOTE = ICON.note, CAL_EDIT = ICON.pencil;
+const CAL_TICK = ICON.check;
 
 function paintCal() {
   const by = calDays(), today = dayKey(Date.now()), now = Date.now(), ws = weekStart();
@@ -4030,7 +4130,7 @@ function paintCal() {
   $('cal-day').innerHTML = `<div class="cd-head${dayKey(cal.day) === today ? ' today' : ''}"><b>${day.getDate()}</b><div><span>${day.toLocaleDateString('en-US', { weekday: 'long' })}</span><small>${day.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}${dayKey(cal.day) === today ? '<em>Today</em>' : ''}</small></div></div>`
     + (sec('Due', x.due.sort((a, b) => a.at - b.at), task) + sec('Created', x.made.sort((a, b) => made(b) - made(a)), n => note(n, made(n), CAL_NOTE))
       + sec('Last edited', x.edited.sort((a, b) => b.updated - a.updated), n => note(n, n.updated, CAL_EDIT))
-      || `<p class="cal-none"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/></svg>Nothing on this day</p>`)
+      || `<p class="cal-none">${ICON.cal}Nothing on this day</p>`)
     + `<div class="cd-acts"><button class="btn" data-cal-todo>Add a to-do</button><button class="btn" data-cal-note>New note</button></div><p class="cal-key"><i class="cal-dot"></i> notes made or edited · <i class="cal-due">${CAL_TICK}</i> to-dos due · darker days had more writing</p>`;
 }
 
@@ -4100,7 +4200,7 @@ function paintMiniCal() {
   const more = tasks.length + notes.length - rows.length;
   $('mc-day').innerHTML = `<div class="mc-dh"><b>${rel}</b><span>${day.getDate()} ${day.toLocaleDateString('en-US', { month: 'short' })}</span><button class="mc-pill" data-mc-todo title="Add a to-do on this day">+ To-do</button></div>`
     + (rows.join('') || `<p class="mc-none">${dk < today ? 'Nothing written this day' : 'A clear day'}</p>`)
-    + `<button class="mc-full" data-mc-full>${more > 0 ? `${more} more · ` : ''}Open in Calendar<svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>`;
+    + `<button class="mc-full" data-mc-full>${more > 0 ? `${more} more · ` : ''}Open in Calendar${ICON.chevright}</button>`;
   const y0 = new Date(now.getFullYear(), 0, 1), days = Math.round((new Date(now.getFullYear() + 1, 0, 1) - y0) / 864e5), nth = Math.floor((dayStartAt() - +y0) / 864e5) + 1;
   $('mc-foot').innerHTML = `<div><span>Week ${isoWeek(now)} · Day ${nth} of ${days}</span><b>${Math.round(nth / days * 100)}% of ${now.getFullYear()}</b></div><i style="--p:${(nth / days * 100).toFixed(1)}%"></i>`;
 }
@@ -4292,16 +4392,6 @@ function paintMeta(n) {
 const STAMP = /^(?![ \t]*[-*+][ \t]+\[[xX]\]).*@remind[ \t]+(\d{4})-(\d\d)-(\d\d)(?:[ \t]+(\d\d):(\d\d))?/;
 const propDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const propTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const ICO = {
-  check: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
-  folder: '<path d="M3.5 7a2 2 0 012-2h3.9l2.1 2.4h7a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>',
-  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0111 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2.2 2.2 0 004 0"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  tag: '<path d="M4 5.5A1.5 1.5 0 015.5 4h6a2 2 0 011.4.6l6.5 6.5a2 2 0 010 2.8l-5.5 5.5a2 2 0 01-2.8 0l-6.5-6.5A2 2 0 014 11.5z"/><path d="M8.3 8.3h.01"/>',
-  book: '<path d="M5 5.5a2 2 0 012-2h12v14H7a2 2 0 00-2 2z"/><path d="M5 19.5a2 2 0 002 2h12v-4"/>',
-  note: '<path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/>',
-};
-const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 
 function paintProps(n, shown) {
   const box = $('props');
@@ -4318,10 +4408,10 @@ function paintProps(n, shown) {
   while (end > 1 && (!lines[end - 1].trim() || TAGS_ONLY.test(lines[end - 1]))) end--;
   const top = shown && lines.slice(1, Math.min(6, end)).find(l => TAGS_ONLY.test(l)) || '';
   const tags = n.tags.filter(t => !top.split(/\s+/).includes('#' + t)), goal = goalText(n);
-  box.innerHTML = `<button class="prop" data-p="folder" title="Move to a folder">${ico('folder')}<span>${escapeHtml(n.folder ? n.folder.replaceAll('/', ' / ') : 'No folder')}</span></button>`
+  box.innerHTML = `<button class="prop" data-p="folder" title="Move to a folder">${ICON.folder}<span>${escapeHtml(n.folder ? n.folder.replaceAll('/', ' / ') : 'No folder')}</span></button>`
     + tags.map(t => `<span class="ptag" style="--h:${hue(t)}"><button data-tag="${escapeAttr(t)}" title="Show notes tagged #${escapeAttr(t)}">${escapeHtml(t)}</button><button class="ptag-x" data-untag="${escapeAttr(t)}" title="Remove from this note" aria-label="Remove tag ${escapeAttr(t)}">${ICON.x}</button></span>`).join('')
-    + `<button class="prop add${n.tags.length ? ' solo' : ''}" data-p="tag" title="Add a tag" aria-label="Add a tag">${ico(n.tags.length ? 'plus' : 'tag')}${n.tags.length ? '' : '<span>Add tag</span>'}</button>`
-    + (due ? `<button class="prop rem${due.at < Date.now() ? ' late' : ''}" data-line="${due.i}" title="Go to the reminder">${ico('bell')}<span>${escapeHtml(propDay.format(due.at) + ', ' + propTime.format(due.at))}</span></button>` : '')
+    + `<button class="prop add${n.tags.length ? ' solo' : ''}" data-p="tag" title="Add a tag" aria-label="Add a tag">${n.tags.length ? ICON.plus : ICON.tag}${n.tags.length ? '' : '<span>Add tag</span>'}</button>`
+    + (due ? `<button class="prop rem${due.at < Date.now() ? ' late' : ''}" data-line="${due.i}" title="Go to the reminder">${ICON.bell}<span>${escapeHtml(propDay.format(due.at) + ', ' + propTime.format(due.at))}</span></button>` : '')
     + `<span class="pm">${escapeHtml([goal, 'Edited ' + edited(n.updated)].filter(Boolean).join(', '))}</span>`;
   box.hidden = false;
   el.live.classList.add('has-props');
@@ -4412,7 +4502,7 @@ export function clearView() {
   closeTodos();
   closeCalendar();
   closePalette();
-  closeDueMenu();
+  reminders.clear();
   rec?.abort();
   closeCtx();
   $('td-list').innerHTML = $('cal-day').innerHTML = el.pList.innerHTML = $('h-list').innerHTML = $('h-diff').innerHTML = el.ctx.innerHTML = ctxSub.innerHTML = '';
@@ -4532,7 +4622,7 @@ function markMini() {
 
 function paintRail(n) {
   paintMini(n);
-  paintDue();
+  reminders.paint();
   if (!state.rail) return;
   if (!n) {
     el.outline.innerHTML = el.noteTags.innerHTML = el.linksOut.innerHTML = el.backlinks.innerHTML = '<span class="none">—</span>';
@@ -4723,9 +4813,20 @@ export function setMode(mode, save = true) {
   if (save) saveUI();
 }
 
+// The inspector gives way when a window gets too small for both panes, and comes back when it grows again.
+let railBack = false;
+function fitPanes() {
+  if (isMobile()) return;
+  if (!ROOMY.matches && state.rail && state.side) { toggleRail(false, false); railBack = true; }
+  if (!ROOMY.matches) return;
+  if (state.side !== (deskSide ?? true)) toggleSide(deskSide ?? true, false);
+  if (railBack) { railBack = false; toggleRail(true, false); }
+}
+
 export function toggleRail(force, save = true) {
   state.rail = force === undefined ? !state.rail : force;
-  if (state.rail && isMobile() && state.side) toggleSide(false, false);
+  if (save) railBack = false;
+  if (state.rail && !ROOMY.matches && state.side) toggleSide(false, false);
   el.app.classList.toggle('no-rail', !state.rail);
   el.railBtn.classList.toggle('on', state.rail);
   el.railBtn.title = (state.rail ? 'Hide' : 'Show') + ' inspector';
@@ -4738,12 +4839,13 @@ export function toggleRail(force, save = true) {
 let deskSide = null;
 export function toggleSide(force, save = true) {
   state.side = force === undefined ? !state.side : force;
-  if (!isMobile()) deskSide = state.side;
+  if (!isMobile() && (save || ROOMY.matches)) deskSide = state.side;
   el.app.classList.toggle('no-side', !state.side);
   el.sideBtn.classList.toggle('on', state.side);
   el.sideBtn.title = keyHint((state.side ? 'Hide' : 'Show') + ' sidebar', 'sidebar');
   navOn('notes', state.side);
-  if (state.side && isMobile()) { if (state.rail) toggleRail(false, false); closeSheet(); }
+  if (state.side && !ROOMY.matches && state.rail) toggleRail(false, false);
+  if (state.side && isMobile()) closeSheet();
   if (state.side && isPhone()) document.activeElement?.closest?.('#live, #live2, #editor')?.blur();
   if (state.side && isPhone() && loaded) {
     const id = loaded;
@@ -4785,7 +4887,11 @@ export function setTheme(t) {
 const schemeNames = { system: 'System', ...Object.fromEntries(Object.entries(SCHEMES).map(([k, [name]]) => [k, name])) };
 const pickScheme = () => openPicker('Colour scheme…', Object.entries(schemeNames).map(([k, name]) => ({ dot: SCHEMES[k]?.[5] || 'var(--ink-3)', label: name, sub: k === state.theme ? 'Current' : k === 'system' ? 'Follows your operating system' : SCHEMES[k][1] ? 'Dark' : 'Light', run: () => setTheme(k) })));
 
-const isMobile = () => matchMedia('(max-width: 900px)').matches;
+// Phones, and touch tablets up to 900px. A window with a mouse has the desktop layout down to 701px; css/app.css uses the same two queries.
+const NARROW = matchMedia('(max-width: 700px), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none)');
+const isMobile = () => NARROW.matches;
+// Below this a desktop window has room for the sidebar or the inspector beside the note, not both.
+const ROOMY = matchMedia('(min-width: 901px)');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 const NOTE_IN = [{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }];
 const isPhone = () => matchMedia('(max-width: 700px)').matches;
@@ -4936,8 +5042,6 @@ export function paintSettings() {
   $('set-face').value = state.face;
   $('set-spacing').value = state.spacing;
   $('set-start').value = state.start;
-  for (const k of ['at', 'look', 'n', 'days']) $('set-due-' + k).value = state.due[k];
-  for (const k of ['late', 'note']) $('set-due-' + k).classList.toggle('off', !state.due[k]);
   const tpls = store.live().filter(isTemplate).sort((a, b) => a.title.localeCompare(b.title));
   for (const [id, keep] of [['set-new-tpl', 1], ['set-daily-tpl', 2]]) {
     const sel = $(id), v = id === 'set-new-tpl' ? state.newTpl : state.dailyTpl;
@@ -4986,13 +5090,14 @@ const AREA_OF = {
   palette: 'find', switch: 'find', search: 'find', 'search-all': 'find', find: 'find', help: 'find',
   new: 'notes', today: 'notes', 'prev-day': 'notes', 'next-day': 'notes', quick: 'notes', save: 'notes', 'open-file': 'notes', pin: 'notes', lock: 'notes', 'move-note': 'notes', 'label-note': 'notes', 'tag-note': 'notes', history: 'notes',
   'close-tab': 'tabs', 'reopen-tab': 'tabs', 'next-tab': 'tabs', 'prev-tab': 'tabs', tabs: 'tabs', split: 'tabs',
-  back: 'go', forward: 'go', home: 'go', tasks: 'go', calendar: 'go', graph: 'go', workspace: 'go', settings: 'go',
+  back: 'go', forward: 'go', home: 'go', tasks: 'go', calendar: 'go', tidy: 'go', graph: 'go', workspace: 'go', settings: 'go',
   mode: 'view', reading: 'view', focus: 'view', sidebar: 'view', wrap: 'view', lines: 'view',
   'clear-format': 'format',
 };
 const KEYS_FIXED = [
   ['find', 'Palette: commands only', 'Start what you type with >.', [['>']]],
   ['find', 'Palette: Notes · Text · Commands', 'Switch what the palette searches.', [['Tab']]],
+  ['find', 'Narrow a search', 'To a folder, a tag, notes with to-dos, or a date. It offers what fits as you type.', [['in:'], ['#'], ['has:'], ['edited:']]],
   ['find', 'Palette: open in a new tab', '', [['Ctrl', 'Enter']]],
   ['tabs', 'Jump to tab', '', [['Alt', '1–9']]],
   ['edit', 'Undo / redo', '', [['Ctrl', 'Z'], ['Ctrl', 'Shift', 'Z']]],
@@ -5223,11 +5328,7 @@ function bindSettingsUI() {
   $('set-face').onchange = e => { state.face = e.target.value; applyPrefs(); saveUI(); };
   $('set-spacing').onchange = e => { state.spacing = e.target.value; applyPrefs(); saveUI(); };
   $('set-start').onchange = e => { state.start = e.target.value; saveUI(); };
-  $('set-due-look').innerHTML = LOOKS.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
-  bindDueMenu();
   bindMiniCal();
-  for (const k of ['at', 'look', 'n', 'days']) $('set-due-' + k).onchange = e => setDue(k, typeof state.due[k] === 'number' ? +e.target.value : e.target.value);
-  for (const k of ['late', 'note']) $('set-due-' + k).onclick = () => setDue(k, !state.due[k]);
   $('set-new-tpl').onchange = e => { state.newTpl = e.target.value; saveUI(); };
   $('set-new-dir').onchange = e => {
     state.newDir = e.target.value;
@@ -5268,9 +5369,9 @@ let pScope = 'all';
 const QUICK = [
   ['plus', 'New note', () => onCommand('new')],
   ['note', 'Today', () => onCommand('today')],
-  ['copy', 'Template', () => onCommand('from-template')],
-  ['list', 'Tasks', () => openTodos()],
-  ['link', 'Graph', () => openGraph()],
+  ['template', 'Template', () => onCommand('from-template')],
+  ['select', 'Tasks', () => openTodos()],
+  ['graph', 'Graph', () => openGraph()],
   ['gear', 'Settings', () => openSettings()],
 ];
 let usedCmds;
@@ -5318,7 +5419,7 @@ const closePalette = () => { el.palette.hidden = true; layerPop('palette'); pick
 
 function setPalScope(scope, paint = true) {
   pScope = scope;
-  el.pInput.placeholder = { all: isPhone() ? 'Find a note or a command' : 'Jump to a note, or type > for commands', notes: 'Search notes · in:folder  tag:x  -word  "phrase"  edited:7d', text: 'Search the text of every note', cmds: 'Run a command' }[scope];
+  el.pInput.placeholder = { all: isPhone() ? 'Find a note or a command' : 'Jump to a note, or type > for commands', notes: isPhone() ? 'Search notes' : 'Search notes · in: folder  # tag  -word  "phrase"  edited:', text: 'Search the text of every note', cmds: 'Run a command' }[scope];
   if (paint) paintPalette();
 }
 const fileState = id => files.pending(id) ? 'Has changes not in the file yet' : 'File is up to date';
@@ -5348,6 +5449,7 @@ function commands() {
     { ico: 'folder', label: 'New folder…', sub: 'Use / to nest one inside another', run: go(() => askFolder(currentFolder()).then(f => { if (f) { openDir(f); toggleSide(true); } })) },
     n && { core: 1, ico: 'restore', label: 'Version history', sub: n.title, keys: kb('history'), run: go(() => openHistory()) },
     { core: 1, ico: 'list', label: 'Tasks', sub: 'Every to-do in every note: today, upcoming, all, done', run: go(openTodos) },
+    { ico: 'bell', label: 'Reminders', sub: 'See them all, or add one', run: go(openReminders) },
     { ico: 'note', label: 'Calendar', sub: 'Notes made and edited, and to-dos due, by day', run: go(openCalendar) },
     { core: 1, ico: 'restore', label: 'Take a snapshot', sub: 'A copy of every note, kept on this device', run: () => onCommand('snapshot') },
     { ico: 'restore', label: 'Snapshots and backups', sub: 'Put every note back how it was', run: go(() => onCommand('backups')) },
@@ -5371,7 +5473,7 @@ function commands() {
     n && { ico: 'live', label: state.reading ? 'Back to editing' : 'Reading view', sub: 'No caret or toolbar, links open with a click', keys: kb('reading'), run: () => toggleReading() },
     { ico: 'focus', label: 'Focus mode', sub: 'Full screen, one block in focus', keys: kb('focus'), run: () => toggleFocus(true) },
     { ico: 'side', label: (state.side ? 'Hide' : 'Show') + ' sidebar', keys: kb('sidebar'), run: () => toggleSide() },
-    { ico: 'side', label: 'Show folders', run: () => { toggleSide(true); treeHome() || toTree(); } },
+    { ico: 'side', label: 'Show folders', run: () => { toggleSide(true); if (isPhone()) setPhoneView('folders'); toTree(); } },
     { ico: 'rail', label: (state.rail ? 'Hide' : 'Show') + ' inspector', sub: 'Outline, tags, links', run: () => toggleRail() },
     { core: 1, ico: 'theme', label: 'Colour scheme…', sub: schemeNames[state.theme], run: () => setTimeout(pickScheme) },
     { ico: 'list', label: 'Sort, group & rows', sub: 'View options for the note list', run: go(() => { toggleSide(true); requestAnimationFrame(openView); }) },
@@ -5400,6 +5502,7 @@ function commands() {
     { ico: 'note', label: 'Insert image or video', sub: 'From your photos or files, into this note', run: () => onCommand('media') },
     { ico: 'note', label: 'Attach a file…', sub: 'Any file (zip, PDF…), kept on this device and copied to your others', run: () => onCommand('attach-file') },
     { ico: 'note', label: 'Open a text or Markdown file', sub: files.canPick() ? `Saves it into Natino · ${kb('save')?.join('+') || 'Save'} writes it back` : 'Saves it into Natino', keys: kb('open-file'), run: () => onCommand('open-file') },
+    { core: 1, ico: 'select', label: 'Tidy up', sub: 'Folders for loose notes, copies, look-alike tags, old notes', keys: kb('tidy'), run: go(openTidy) },
     { ico: 'list', label: 'Merge duplicate notes…', sub: 'Finds copies of the same note', run: () => onCommand('merge-copies') },
     { ico: 'up', label: 'Import an Obsidian vault', sub: 'Folders, links, tags and properties', run: () => onCommand('import-obsidian') },
     { core: 1, ico: 'link', label: 'Graph view', sub: 'Notes and the links between them', keys: kb('graph'), run: go(openGraph) },
@@ -5446,12 +5549,46 @@ const hlAll = (text, words) => {
   return search.mark(cut.length > 160 ? cut.slice(0, 160) + '…' : cut, words, 'b');
 };
 
+// Chips that cut a search down: the filters already in it (a tap takes one out), then what would split the results, each with how many notes it leaves.
+function narrowHtml(raw, list) {
+  const on = search.filtersIn(raw), more = search.facets(list, raw);
+  return on.map(f => `<button type="button" class="on" data-drop="${escapeAttr(f.token)}" title="Remove this filter"><span>${escapeHtml(f.label)}</span>${ICON.x}</button>`).join('')
+    + more.map(f => `<button type="button" data-more="${escapeAttr(f.token)}" title="Only these ${num(f.n)}">${f.kind === 'folder' && f.token !== 'is:unfiled' ? FOLDER : ''}<span>${escapeHtml(f.label)}</span><i>${num(f.n)}</i></button>`).join('');
+}
+const paintNarrow = (box, html) => { if (box._html !== html) { box._html = html; box.innerHTML = html; box.scrollLeft = 0; } box.hidden = !html; };
+const narrowed = (e, raw) => {
+  const { drop, more } = e.target.closest('button')?.dataset || {};
+  return drop !== undefined ? search.dropFilter(raw, drop) : more !== undefined ? search.addFilter(raw, more) : null;
+};
+
+// Shows a place found by name. A folder is never a filter: the tree opens down to it.
+function openPlace({ folder, tag }) {
+  if (tag) return filterTag(tag);
+  el.q.value = state.query = '';
+  openDir(folder);
+  toggleSide(true);
+  requestAnimationFrame(() => treeRow('folder', folder)?.scrollIntoView({ block: 'center' }));
+}
+
+// Folders and tags whose own name starts with what was typed.
+function findPlaces(plain) {
+  const q = search.fold(plain);
+  if (q.length < 2) return [];
+  const starts = s => s.startsWith(q) || s.split(/[\s_-]+/).some(w => w.startsWith(q)), by = (a, b) => (search.fold(b[0]) === q) - (search.fold(a[0]) === q) || b[1] - a[1], count = n => `${num(n)} note${n === 1 ? '' : 's'}`;
+  return [
+    ...allFolders().filter(([f]) => f !== spaces.root() && starts(search.fold(leaf(f)))).sort(by).slice(0, 3).map(([f, n]) => ({ kind: 'go', ico: 'folder', label: spaces.rel(f).replaceAll('/', ' / '), sub: count(n), exact: search.fold(leaf(f)) === q, run: () => openPlace({ folder: f }) })),
+    ...store.tagCounts().filter(([t]) => starts(search.fold(t.split('/').pop()))).sort(by).slice(0, 2).map(([t, n]) => ({ kind: 'go', ico: 'tag', label: '#' + t, sub: count(n), run: () => openPlace({ tag: t }) })),
+  ];
+}
+
 function paintText(term, t0) {
   const words = search.lineWords(term);
   pItems = [];
   pIndex = 0;
   let html = '', notes = 0;
-  if (words.length) for (const n of search.search(term, store.notes, { limit: 200 })) {
+  const found = words.length ? search.search(term, store.notes, { limit: 1e6 }) : [];
+  paintNarrow($('p-narrow'), words.length ? narrowHtml(term, found) : '');
+  for (const n of found.slice(0, 200)) {
     if (isTemplate(n)) continue;
     const lines = matchLines(n.body, words);
     if (!lines.length) continue;
@@ -5476,6 +5613,7 @@ function paintPalette() {
   const term = q.replace(/^>/, '').trim();
   const plain = term.replace(/-?"[^"]*"?/g, ' ').split(/\s+/).filter(p => p && !/^(#|-.|[a-z]+:)/i.test(p)).join(' ');
   for (const b of el.pScope.querySelectorAll('[data-ps]')) b.classList.toggle('on', b.dataset.ps === scope);
+  if (scope === 'cmds' || pickMode) paintNarrow($('p-narrow'), '');
   if (scope === 'text') { paintText(term, t0); return paintPeek(); }
   if (pickMode) { paintPick(q, t0); return paintPeek(); }
 
@@ -5489,10 +5627,13 @@ function paintPalette() {
   const usedN = term ? 0 : cmds.filter(c => c.used).length;
 
   const rank = new Map(recent.filter(id => id !== state.active).map((id, i) => [id, 50 - i]));
-  let notes = [];
+  let notes = [], found = [];
+  const fills = scope === 'cmds' ? [] : search.complete(el.pInput.value.trimStart(), { folders: allFolders(), tags: store.tagCounts() })
+    .map(c => ({ kind: 'fill', ico: { folder: 'folder', tag: 'tag' }[c.kind] || 'find', label: c.label, sub: c.n === undefined ? '' : `${num(c.n)} note${c.n === 1 ? '' : 's'}`, query: c.query }));
   if (scope !== 'cmds' && !term) notes = store.live().filter(n => !isTemplate(n) && !store.meta(n).todo && spaces.has(n)).map(n => ({ kind: 'note', note: n, score: n.id === state.active ? 0 : (rank.get(n.id) || 0) * 1e9 + n.updated / 1e7 }));
   else if (scope !== 'cmds') {
-    const hits = new Map(search.search(term, store.notes, { limit: 300 }).map((n, i) => [n.id, 30 - i / 10]));
+    found = search.search(term, store.notes, { limit: 1e6 });
+    const hits = new Map(found.slice(0, 300).map((n, i) => [n.id, 30 - i / 10]));
     const pool = term === plain ? store.live().filter(n => !isTemplate(n) && !store.meta(n).todo && spaces.has(n)) : [...hits.keys()].map(id => store.notes.get(id));
     notes = pool.map(n => {
       const f = plain ? search.fuzzy(plain, n.title, true) : -1, h = hits.get(n.id) || 0;
@@ -5500,6 +5641,11 @@ function paintPalette() {
     });
   }
   notes = notes.filter(n => n.score >= 0).sort((a, b) => b.score - a.score).slice(0, scope === 'notes' ? 40 : term ? 8 : 5);
+  if (scope !== 'cmds') {
+    // While a filter is half typed the chips go by the search without it.
+    const part = fills.length ? term.replace(/\S+$/, '').trim() : term, list = part === term ? found : search.search(part, store.notes, { limit: 1e6 });
+    paintNarrow($('p-narrow'), term || scope === 'notes' ? narrowHtml(part, term ? list : store.live().filter(n => !isTemplate(n) && !store.meta(n).todo && !store.meta(n).archived && spaces.has(n))) : '');
+  }
   const words = search.lineWords(term);
   if (words.length) for (const it of notes) {
     if (words.every(w => it.note.title.toLowerCase().includes(w))) continue;
@@ -5511,7 +5657,19 @@ function paintPalette() {
   const bare = x => x.toLowerCase().replace(/[’'.]/g, '');
   const cmdFirst = scope === 'all' && !!term && !!cmdList[0] && bare(cmdList[0].label).startsWith(bare(term))
     && !notes.some(it => words.every(w => it.note.title.toLowerCase().includes(w)));
-  pItems = cmdFirst ? [...cmdList, ...notes] : [...notes, ...cmdList];
+  const places = scope === 'cmds' || term !== plain || !plain ? [] : findPlaces(plain), title = notes.some(it => search.fold(it.note.title) === search.fold(plain));
+  // Nothing has every word: offer to make the note, as Enter always did, and list what comes closest.
+  const near = scope !== 'cmds' && !notes.length && !fills.length ? search.nearly(term, store.notes, { limit: 8 }).map(({ note, miss }) => {
+    const has = words.filter(w => !miss.includes(w)), l = has.some(w => !search.fold(note.title).includes(w)) && matchLines(note.body, has)[0];
+    return { kind: 'note', note, line: l ? l.i : null, snip: `<s>${escapeHtml(miss.join(' '))}</s>${l ? ' ' + hlAll(l.text, has) : ''}` };
+  }) : [];
+  const make = near.length && !cmdList.length ? [{ kind: 'go', ico: 'plus', label: `Create “${term}”`, sub: '', run: () => followLink(term) }] : [];
+  const all = found.length > notes.length && notes.length ? [{ kind: 'go', ico: 'list', label: `Show all ${num(found.length)} ${isPhone() ? 'as a list' : 'in the sidebar'}`, sub: 'To select, move or tag several', run: () => showSearch(term) }] : [];
+  const noteGroup = [term ? `Notes${found.length > 1 ? ` · ${num(found.length)}` : ''}` : 'Recent', [...notes, ...all]];
+  const cmdGroups = [['Recently used', cmdList.slice(0, usedN)], [scope === 'all' && !term ? 'Commands<span class="khint"> · <kbd>Tab</kbd> for all</span>' : 'Commands', cmdList.slice(usedN)]];
+  const placeGroup = ['Folders and tags', places];
+  const groups = [['Filter by', fills], ['', make], ...places[0]?.exact && !title ? [placeGroup] : [], ...cmdFirst ? [...cmdGroups, noteGroup] : [noteGroup, ...places[0]?.exact && !title ? [] : [placeGroup], ...cmdGroups], ['Closest · no note has every word', near]].filter(([, l]) => l.length);
+  pItems = groups.flatMap(([, l]) => l);
   pIndex = 0;
   const row = (it, i) => it.kind === 'note'
     ? `<div class="pal-row${i ? '' : ' on'}" data-i="${i}"><span class="pi">${ICON.note}</span><span class="pt">${hl(it.note.title, plain)}</span><span class="ps${it.snip ? ' snip' : ''}">${
@@ -5520,12 +5678,9 @@ function paintPalette() {
         escapeHtml(it.sub || '')}</span><span class="pk">${it.keys ? keys(it.keys) : '<kbd class="enter">↵</kbd>'}</span></div>`;
 
   const quick = scope === 'all' && !term ? `<div class="pal-quick">${QUICK.map(([ico, label], i) => `<button data-quick="${i}" title="${label}">${ICON[ico]}<span>${label}</span></button>`).join('')}</div>` : '';
-  const nOff = cmdFirst ? cmdList.length : 0, cOff = cmdFirst ? 0 : notes.length;
-  const noteHtml = notes.length ? `<div class="pal-grp">${term ? 'Notes' : 'Recent'}</div>` + notes.map((n, i) => row(n, nOff + i)).join('') : '';
-  const cmdHtml = (usedN ? '<div class="pal-grp">Recently used</div>' + cmdList.slice(0, usedN).map((c, i) => row(c, cOff + i)).join('') : '')
-    + (cmdList.length > usedN ? `<div class="pal-grp">${scope === 'all' && !term ? 'Commands<span class="khint"> · <kbd>Tab</kbd> for all</span>' : 'Commands'}</div>` + cmdList.slice(usedN).map((c, i) => row(c, cOff + usedN + i)).join('') : '');
+  let at = 0;
   el.pList.innerHTML = quick + (pItems.length
-    ? cmdFirst ? cmdHtml + noteHtml : noteHtml + cmdHtml
+    ? groups.map(([head, l]) => (head ? `<div class="pal-grp">${head}</div>` : '') + l.map(it => row(it, at++)).join('')).join('')
     : scope === 'cmds' ? '<div class="pal-empty">No command matches.</div>'
     : `<div class="pal-empty">Nothing found. Press <kbd>↵</kbd> to create “${escapeHtml(term)}”.</div>`);
   el.pMs.textContent = '';
@@ -5535,14 +5690,16 @@ function paintPalette() {
 let pickMode = null;
 
 function openPicker(placeholder, list, make, at) {
+  // Measured first: opening saves the note, which redraws the row of buttons this one is in.
+  const r = at?.isConnected && !isMobile() ? at.getBoundingClientRect() : null;
   pickMode = { list, make };
   openPalette();
   el.pScope.hidden = true;
   $('p-newtab').hidden = true;
   $('p-enter').textContent = 'choose';
   el.pInput.placeholder = placeholder;
-  if (!at?.isConnected || isMobile()) return;
-  const pal = el.palette.querySelector('.pal'), r = at.getBoundingClientRect(), w = 264;
+  if (!r) return;
+  const pal = el.palette.querySelector('.pal'), w = 264;
   const left = Math.max(8, Math.min(r.left, innerWidth - w - 8)), below = r.bottom + 10 + 220 < innerHeight;
   el.palette.classList.add('pop');
   el.palette.classList.toggle('up', !below);
@@ -5566,9 +5723,10 @@ const targets = () => picked.size ? [...picked] : [cursor ?? state.active].filte
 
 function pickFolder(ids, at) {
   if (!ids.length) return;
-  const one = ids.length === 1 && store.notes.get(ids[0]);
+  const one = ids.length === 1 && store.notes.get(ids[0]), near = one ? likely(one.id) : [];
   openPicker(ids.length > 1 ? `Move ${num(ids.length)} notes to…` : 'Move to folder…', [
-    ...allFolders().map(([f]) => ({ ico: 'folder', label: f, sub: one && one.folder === f ? 'current' : '', run: () => moveToFolder(ids, f) })),
+    ...near.map(f => ({ ico: 'folder', label: f, sub: 'Suggested', run: () => moveToFolder(ids, f) })),
+    ...allFolders().filter(([f]) => !near.includes(f)).map(([f]) => ({ ico: 'folder', label: f, sub: one && one.folder === f ? 'current' : '', run: () => moveToFolder(ids, f) })),
     ...!one || one.folder ? [{ ico: 'x', label: 'No folder', run: () => moveToFolder(ids, '') }] : [],
   ], { label: t => `New folder “${t}”`, run: t => moveToFolder(ids, t) }, at);
 }
@@ -5697,11 +5855,28 @@ function paintPeek() {
     return;
   }
   const body = n.body.split('\n').slice(1).join('\n').slice(0, 1500);
-  box.innerHTML = `<div class="pp-h">${ico('folder')}<span>${escapeHtml(n.folder ? n.folder.replaceAll('/', ' / ') : 'No folder')}</span><span class="pp-ed">Edited ${escapeHtml(edited(n.updated))}</span></div><h3 class="pp-t">${escapeHtml(n.title)}</h3>${n.tags.length ? `<div class="pp-tags">${n.tags.slice(0, 4).map(t => `<span class="chip" style="--h:${hue(t)}">${escapeHtml(t)}</span>`).join('')}</div>` : ''}<div class="pp-md">${body.trim() ? render(body) : '<p class="pp-none">Empty note</p>'}</div>`;
+  box.innerHTML = `<div class="pp-h">${ICON.folder}<span>${escapeHtml(n.folder ? n.folder.replaceAll('/', ' / ') : 'No folder')}</span><span class="pp-ed">Edited ${escapeHtml(edited(n.updated))}</span></div><h3 class="pp-t">${escapeHtml(n.title)}</h3>${n.tags.length ? `<div class="pp-tags">${n.tags.slice(0, 4).map(t => `<span class="chip" style="--h:${hue(t)}">${escapeHtml(t)}</span>`).join('')}</div>` : ''}<div class="pp-md">${body.trim() ? render(body) : '<p class="pp-none">Empty note</p>'}</div>`;
+}
+
+function setPalQuery(q) {
+  el.pInput.value = q;
+  paintPalette();
+  el.pInput.focus();
+  el.pInput.setSelectionRange(q.length, q.length);
+}
+
+// A search as the sidebar's list, where notes can be picked together.
+function showSearch(q) {
+  if (state.scope !== 'all') setScope('all');
+  el.q.value = state.query = q;
+  el.list.scrollTop = 0;
+  refreshList();
+  toggleSide(true);
 }
 
 function runPalette(newTab = false) {
   const it = pItems[pIndex];
+  if (it?.kind === 'fill') return setPalQuery(it.query);
   const q = el.pInput.value.trim(), title = q.replace(/^>/, '').trim(), pick = pickMode;
   if (!it && !pick && (q.startsWith('>') || !['all', 'notes'].includes(pScope))) return;
   closePalette();
@@ -5866,6 +6041,7 @@ export function bind() {
   if (MAC) macLabels();
   if (matchMedia('(hover: none)').matches) unhover();
   bindTodos();
+  if (!SOLO) reminders.start(remindersApi);
   bindCapture();
   bindLightbox();
   bindCalendar();
@@ -5895,7 +6071,15 @@ export function bind() {
   }, true);
 
   $('q-save').onclick = e => { e.preventDefault(); toggleSaved(el.q.value.trim()); };
-  $('fchips').onclick = e => { const b = e.target.closest('button'); if (b) { el.q.value = b.dataset.q; el.q.dispatchEvent(new Event('input')); } };
+  $('fchips').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { view, q = '', place = 'all' } = b.dataset;
+    if (view) setPhoneView(view);
+    el.q.value = state.query = q;
+    setScope(place);
+    b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
   $('props').onclick = e => {
     const b = e.target.closest('button'), n = store.notes.get(loaded);
     if (!b || !n) return;
@@ -6053,14 +6237,6 @@ export function bind() {
     if (um) return linkMention(um.dataset.mention);
     const uf = e.target.closest('[data-unfile]');
     if (uf) return unfile(uf.dataset.unfile);
-    if (e.target.closest('[data-due-all]')) return openTodos();
-    const dset = e.target.closest('[data-due-set]');
-    if (dset) return $('duemenu').hidden ? openDueMenu(dset) : closeDueMenu();
-    const due = e.target.closest('[data-due-open]');
-    if (due) {
-      if (isPhone() && state.rail) toggleRail(false);
-      return openTaskLine(due.dataset.dueOpen, +due.dataset.dl);
-    }
     const b = e.target.closest('[data-line], [data-link], [data-id], [data-tag]');
     if (!b) return;
     if (b.dataset.line !== undefined) {
@@ -6076,8 +6252,6 @@ export function bind() {
     else if (b.dataset.tag) filterTag(b.dataset.tag);
     if (isPhone() && state.rail) toggleRail(false);
   });
-  el.rail.addEventListener('change', e => e.target.matches('[data-due]') && toggleTodo(e.target.dataset.due, +e.target.dataset.dl, e.target.checked, alsoOf(e.target)));
-  setInterval(paintDue, 60000);
   $('rail-close').onclick = () => { toggleRail(false); guardTap(); };
 
   addEventListener('scroll', ({ target: t }) => {
@@ -6180,12 +6354,12 @@ export function bind() {
     }
     if (b.dataset.dueOpen) return openTaskLine(b.dataset.dueOpen, +b.dataset.dl);
     if (b.dataset.id) return openNote(b.dataset.id);
-    ({ tasks: openTodos, new: () => onCommand('new'), today: () => onCommand('today'), all: () => { setScope('all'); isMobile() ? toggleSide(true) : leaveHome(); } })[b.dataset.h]?.();
+    ({ tasks: openTodos, new: () => onCommand('new'), today: () => onCommand('today'), all: () => { if (isPhone()) setPhoneView('recent'); setScope('all'); isMobile() ? toggleSide(true) : leaveHome(); } })[b.dataset.h]?.();
   });
   el.blank.addEventListener('change', e => e.target.matches('[data-due]') && toggleTodo(e.target.dataset.due, +e.target.dataset.dl, e.target.checked, alsoOf(e.target)));
   el.blank.addEventListener('submit', e => { e.preventDefault(); sendHome(); });
   el.blank.addEventListener('input', e => e.target.id === 'hm-in' && paintDest());
-  matchMedia('(max-width: 900px)').addEventListener('change', () => paintHome());
+  NARROW.addEventListener('change', () => paintHome());
   $('st-tasks').onclick = () => openTodos();
   $('st-conf').onclick = () => { toggleSide(true); el.q.value = state.query = 'is:conflict'; refreshList(); };
   $('side-tpl').onclick = () => onCommand('from-template');
@@ -6214,6 +6388,16 @@ export function bind() {
     const row = e.target.closest('[data-i]');
     if (row) { pIndex = +row.dataset.i; runPalette(e.ctrlKey || e.metaKey); }
   });
+  // Held focus keeps a phone's keyboard up while chips are tapped.
+  $('p-narrow').onmousedown = e => e.preventDefault();
+  $('p-narrow').onclick = e => { const q = narrowed(e, el.pInput.value); if (q !== null) setPalQuery(q && q + ' '); };
+  $('q-narrow').onclick = e => {
+    const q = narrowed(e, state.query);
+    if (q === null) return;
+    el.q.value = state.query = q;
+    el.list.scrollTop = 0;
+    refreshList();
+  };
   el.pList.addEventListener('mousemove', e => {
     const row = e.target.closest('[data-i]');
     if (row && +row.dataset.i !== pIndex) movePalette(+row.dataset.i - pIndex);
@@ -6433,6 +6617,9 @@ const closeCtx = () => {
 function openCtx(x, y, id, from) {
   const n = store.notes.get(id), pins = pinsHere(), at = pins.indexOf(id);
   if (!n) return;
+  // A phone's ⋯ menu fits one screen: what the title bar already does is left out, and the rest waits under More.
+  const phone = from === 'more' && isPhone();
+  const icon = [n.icon ? 'Change icon…' : 'Add icon…', 'smile', () => iconPicker(x, y, id)], dots = ['Color label', 'dots', k => setLabel([id], k), store.meta(n).label];
   const copy = text => navigator.clipboard && navigator.clipboard.writeText(text).then(() => toast('Copied'));
   const opens = [
     from === 'list' && !isPhone() && ['New tab', 'newtab', () => openNote(id, { focus: true })],
@@ -6444,18 +6631,16 @@ function openCtx(x, y, id, from) {
        null,
        ['Delete forever', 'trash', () => onCommand('purge-many', [id]), 1]]
     : [...from === 'more' && id === loaded && el.app.classList.contains('bar-tools') && !readOnly() ? [['Format and insert', 'text', styleItems(true)], null] : [],
-       ...from === 'more' && isPhone() ? [
+       ...phone ? [
          ['Search and commands', 'search', () => openPalette()],
-         ['Outline and details', 'rail', () => toggleRail(true)],
-         [state.mode === 'live' ? 'Show Markdown source' : 'Back to Live preview', state.mode === 'live' ? 'source' : 'live', () => setMode(state.mode === 'live' ? 'source' : 'live')],
          ['Find in note', 'find', () => openFind()],
-         null] : [],
+         ['Outline and details', 'rail', () => toggleRail(true)]] : [],
        ...from === 'more' && !isPhone() && !state.modeBtns ? [
          [state.mode === 'live' ? 'Show Markdown source' : 'Back to Live preview', state.mode === 'live' ? 'source' : 'live', () => setMode(state.mode === 'live' ? 'source' : 'live')],
          null] : [],
-       from === 'more' && [state.reading ? 'Back to editing' : 'Reading view', 'live', () => toggleReading()],
+       from === 'more' && (!phone || state.reading) && [state.reading ? 'Back to editing' : 'Reading view', 'live', () => toggleReading()],
        navigator.share && docked() && ['Share…', 'share', () => shareNote(id)],
-       from === 'more' && ['Word goal…', 'goal', () => setGoal(id)],
+       from === 'more' && !phone && ['Word goal…', 'goal', () => setGoal(id)],
        isTemplate(n) && ['Use this template', 'template', () => onCommand('use-template', id)],
        isTemplate(n) && null,
        opens.length > 0 && ['Open in', 'open', opens],
@@ -6466,18 +6651,25 @@ function openCtx(x, y, id, from) {
        from === 'tab' && state.tabs.indexOf(id) < state.tabs.length - 1 && ['Close tabs to the right', 'x', () => closeTabs(state.tabs.slice(state.tabs.indexOf(id) + 1))],
        from === 'tab' && ['Close all tabs', 'x', () => closeTabs([...state.tabs])],
        null,
-       !(from === 'more' && isPhone()) && [n.pinned ? 'Unpin' : 'Pin', 'star', () => { store.update(id, { pinned: !n.pinned }, { keep: true }); refreshList(); if (id === state.active) loadActive(); }],
+       !phone && [n.pinned ? 'Unpin' : 'Pin', 'star', () => { store.update(id, { pinned: !n.pinned }, { keep: true }); refreshList(); if (id === state.active) loadActive(); }],
        from === 'list' && at > 0 && ['Move up', 'above', () => nudgePin(id, -1)],
        from === 'list' && at > -1 && at < pins.length - 1 && ['Move down', 'below', () => nudgePin(id, 1)],
        ['Rename…', 'pencil', () => renameNote(id)],
-       [n.icon ? 'Change icon…' : 'Add icon…', 'smile', () => iconPicker(x, y, id)],
-       ['Color label', 'dots', k => setLabel([id], k), store.meta(n).label],
-       null,
+       !phone && icon,
+       !phone && dots,
+       !phone && null,
        ['Add a tag…', 'tag', () => pickTag([id])],
        ['Move to folder…', 'folder', () => folderMenu(x, y, id)],
        ['Duplicate', 'dup', () => duplicateNote(id)],
+       phone && dots,
        from === 'list' && ['Select', 'select', () => { if (!picked.size && !isMobile() && state.active && state.active !== id && rows.some(r => r.id === state.active)) picked.add(state.active); picked.add(id); anchor = id; paintSel(); isMobile() ? toast('Tap notes to add or remove them') : toast(keyText('Ctrl-click to add notes, Shift-click for a range'), 3000); }],
        ['More', 'more', [
+         ...phone ? [
+           !state.reading && ['Reading view', 'live', () => toggleReading()],
+           [state.mode === 'live' ? 'Show Markdown source' : 'Back to Live preview', state.mode === 'live' ? 'source' : 'live', () => setMode(state.mode === 'live' ? 'source' : 'live')],
+           icon,
+           ['Word goal…', 'goal', () => setGoal(id)],
+           null] : [],
          ['Version history…', 'history', () => openHistory(id)],
          !isTemplate(n) && ['Save as template', 'template', () => onCommand('save-template', id)],
          null,
@@ -6489,7 +6681,7 @@ function openCtx(x, y, id, from) {
          ['Export .md', 'save', () => onCommand('export-note', id)],
          ['Export PDF', 'print', () => onCommand('export-pdf', id)]]],
        null,
-       [store.meta(n).locked ? 'Unlock note' : 'Lock note', store.meta(n).locked ? 'unlock' : 'lock', () => lockNote(id, !store.meta(n).locked)],
+       !phone && [store.meta(n).locked ? 'Unlock note' : 'Lock note', store.meta(n).locked ? 'unlock' : 'lock', () => lockNote(id, !store.meta(n).locked)],
        [store.meta(n).archived ? 'Unarchive' : 'Archive', 'archive', () => archive([id], !store.meta(n).archived)],
        ['Delete', 'trash', () => onCommand('delete', id), 1]];
   openMenu(x, y, items);
@@ -6556,8 +6748,8 @@ const MENU_KEYS = { 'Reading view': 'reading', 'Back to editing': 'reading', 'Ne
 const EDIT_KEYS = { Undo: 'Ctrl+Z', Redo: 'Ctrl+Shift+Z', Cut: 'Ctrl+X', Copy: 'Ctrl+C', Paste: 'Ctrl+V', 'Paste as plain text': 'Ctrl+Shift+V', 'Select all': 'Ctrl+A', Bold: 'Ctrl+B', Italic: 'Ctrl+I', 'Link to note': 'Ctrl+Shift+K' };
 const menuKey = label => { const k = keymap()[MENU_KEYS[label]] || EDIT_KEYS[label]; return k ? `<span class="ck">${keys(k.split(/\+(?!$)/))}</span>` : ''; };
 
-const CHECKM = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const CHEVR = '<svg class="cs" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg>';
+const CHECKM = ICON.check;
+const CHEVR = icon('chevright', 'cs');
 const isPicked = it => it && /^[●✓] /.test(it[0]);
 const menuItems = list => list.filter(it => Array.isArray(it) || it === null).filter((it, i, a) => it || (i > 0 && a[i - 1] && a.slice(i + 1).some(Boolean)));
 // [label, 'dots', key => …, picked] is one row of label colours, like Finder's tags. A menu whose rows have icons keeps the column for rows without one.
@@ -6948,6 +7140,7 @@ const RUN = {
   home: () => { goHome(); if (isPhone()) toggleSide(false); },
   tasks: () => el.todos.hidden ? openTodos() : closeTodos(),
   calendar: () => $('cal').hidden ? openCalendar() : closeCalendar(),
+  tidy: () => $('tidy').hidden ? openTidy() : closeTidy(),
   'move-note': () => state.active && pickFolder([state.active]),
   'label-note': () => state.active && pickLabel([state.active]),
   'tag-note': () => state.active && pickTag([state.active]),
@@ -6967,7 +7160,7 @@ function bindGlobalKeys() {
     const pane = mod && (k === 'z' || k === 'y') && [el.live2, el.peek].find(h => h.contains(document.activeElement));
     if (pane) { e.preventDefault(); return paneUndo(pane, k === 'y' || e.shiftKey ? 1 : -1); }
     if (peek && mod && e.key === 'Enter') { e.preventDefault(); return closePeek(true); }
-    if (graph.isOpen() && e.key === ' ' && !typing && !mod) {
+    if ((peek || graph.isOpen()) && e.key === ' ' && !typing && !mod) {
       e.preventDefault();
       if (peek) return closePeek();
       const id = graph.hovered();
@@ -7000,11 +7193,13 @@ function bindGlobalKeys() {
     if (e.key === 'Escape' && !e.defaultPrevented) {
       if (!el.history.hidden) closeHistory();
       else if (!el.sheet.hidden) closeSheet();
-      else if (graph.isOpen()) peek ? closePeek() : graph.close();
+      else if (peek) closePeek();
+      else if (graph.isOpen()) graph.close();
       else if (!el.ctx.hidden) closeCtx();
       else if (!el.view.hidden) closeView();
       else if (!el.findbar.hidden) closeFind(false);
       else if (!el.todos.hidden) closeTodos();
+      else if (!$('tidy').hidden && el.palette.hidden && el.settings.hidden) closeTidy();
       else if (!$('cal').hidden) closeCalendar();
       else if (!$('keysheet').hidden) closeKeySheet();
       else if (!$('capture').hidden) closeCapture();

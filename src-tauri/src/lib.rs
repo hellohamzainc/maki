@@ -22,6 +22,8 @@ mod document;
 #[cfg(target_os = "macos")]
 mod scope;
 #[cfg(target_os = "macos")]
+mod quit;
+#[cfg(target_os = "macos")]
 mod claude_pipe;
 #[cfg(target_os = "macos")]
 mod claude_folder;
@@ -33,7 +35,7 @@ mod claude_folder {
   pub fn claude_folder() -> Result<(), String> { Err("Mac only".into()) }
 }
 
-const FRAME_HOSTS: &[&str] = &["accounts.google.com", "apis.google.com", "natino-4a22a.firebaseapp.com"];
+const FRAME_HOSTS: &[&str] = &["accounts.google.com", "apis.google.com", "natino-app.firebaseapp.com"];
 
 // The traffic lights on the 46px title bar: centred on it, the first one over the sidebar's icons (`--lights` in css/app.css clears them).
 #[cfg(target_os = "macos")]
@@ -440,6 +442,9 @@ pub fn run() {
         )?;
       }
 
+      #[cfg(target_os = "macos")]
+      quit::install(app.handle());
+
       let nav = app.handle().clone();
       let popup = app.handle().clone();
       let saved = app.handle().clone();
@@ -561,7 +566,7 @@ mod tests {
 
   #[test]
   fn auth_host_accepts_only_firebase_hosts() {
-    for ok in ["natino-4a22a.firebaseapp.com", "my-app.web.app", "a1.web.app"] {
+    for ok in ["natino-app.firebaseapp.com", "my-app.web.app", "a1.web.app"] {
       assert!(valid_auth_host(ok), "{ok}");
     }
     for bad in [
@@ -583,7 +588,7 @@ mod tests {
     yes("about:blank");
     assert_eq!(is_app(&Url::parse("http://localhost:5173/").unwrap()), cfg!(debug_assertions));
     for u in [
-      "https://evil.example/", "https://tauri.localhost.evil.example/", "https://natino-4a22a.web.app/",
+      "https://evil.example/", "https://tauri.localhost.evil.example/", "https://natino-app.web.app/",
       "file:///etc/passwd", "javascript:alert(1)", "data:text/html,<script>alert(1)</script>",
       "tauri://other/index.html", "blob:https://example.org/id", "about:other", "http://127.0.0.2/", "ftp://tauri.localhost/",
     ] {

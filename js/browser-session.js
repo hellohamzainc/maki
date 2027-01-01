@@ -32,14 +32,15 @@ export async function finishCleanup(retry) {
 }
 
 // Hold a shared lock until navigation. Upgrade only if this is the last tab.
-let release;
+let release, freed;
 export function enterSession() {
   if (!navigator.locks) return Promise.resolve();
   return new Promise((ready, reject) => {
-    navigator.locks.request(SESSION, { mode: 'shared' }, () => new Promise(done => {
+    freed = navigator.locks.request(SESSION, { mode: 'shared' }, () => new Promise(done => {
       release = done;
       ready();
-    })).catch(reject);
+    }));
+    freed.catch(reject);
   });
 }
 
@@ -48,6 +49,8 @@ export async function alone(work) {
   release();
   release = null;
   try {
+    // The browser frees a lock a moment after its callback ends, so our own would still look taken.
+    await freed;
     await navigator.locks.request(SESSION, { ifAvailable: true }, async lock => {
       if (!lock) throw new Error(blocked);
       await work();

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { search, index, clear, parseQuery, lineWords, mark } from '../js/search.js';
+import { search, index, clear, parseQuery, lineWords, mark, nearly, facets, filtersIn, addFilter, dropFilter, complete } from '../js/search.js';
 
 const day = 864e5, now = Date.now();
 const at = (y, m, d) => +new Date(y, m - 1, d, 12);
@@ -90,4 +90,57 @@ test('negated words and phrases are not highlighted, phrases are', () => {
   assert.match(s, /<mark>quick brown<\/mark>/);
   assert.doesNotMatch(s, /<mark>Tomatoes<\/mark>/);
   assert.deepEqual(parseQuery('-- - "').not, []);
+});
+
+test('in: means the folder and what is under it, not its neighbours', () => {
+  clear();
+  const l = [mk('a', 'One', '', { folder: 'Work' }), mk('b', 'Two', '', { folder: 'Work/Plans' }), mk('c', 'Three', '', { folder: 'Workshop' }), mk('d', 'Four', '')];
+  const m = new Map(l.map(n => [n.id, n])), f = s => search(s, m).map(n => n.id).sort();
+  l.forEach(index);
+  assert.deepEqual(f('in:work'), ['a', 'b']);
+  assert.deepEqual(f('in:works'), ['c']);
+  assert.deepEqual(f('in:wor'), ['a', 'b', 'c']);
+  assert.deepEqual(f('in:plans'), ['b']);
+  assert.deepEqual(f('-in:work'), ['c', 'd']);
+  assert.deepEqual(f('is:unfiled'), ['d']);
+});
+
+test('narrowing: every chip leaves exactly the notes it says', () => {
+  clear();
+  const l = Array.from({ length: 30 }, (_, i) => mk('n' + i, 'Note ' + i, `garlic ${i % 4 ? '' : '\n- [ ] do it'}`, { folder: ['', 'Work', 'Work/Big Plans', 'Home'][i % 4], tags: i % 3 ? ['x'] : ['Y', 'x/z'], updated: now - i * 5 * day }));
+  const m = new Map(l.map(n => [n.id, n]));
+  l.forEach(index);
+  for (const start of ['garlic', 'garlic in:work', 'garlic #x']) {
+    const chips = facets(search(start, m), start);
+    assert.ok(chips.length >= 3, `${start}: ${chips.length} chips`);
+    for (const c of chips) assert.equal(search(addFilter(start, c.token), m).length, c.n, `${start} + ${c.token}`);
+  }
+  assert.ok(facets(search('garlic in:work', m), 'garlic in:work').some(c => c.token === 'in:"Work/Big Plans"' && c.label === 'Big Plans'));
+  assert.deepEqual(facets([l[0]], 'garlic'), []);
+});
+
+test('filters show as labels, and are added and taken out whole', () => {
+  assert.deepEqual(filtersIn('soup in:"Big Plans" -#old has:task "a phrase" is:unfiled').map(f => f.label), ['Big Plans', 'Not #old', 'With to-dos', 'No folder']);
+  assert.equal(dropFilter('soup in:"Big Plans" #x', 'in:"Big Plans"'), 'soup #x');
+  assert.equal(addFilter('soup in:work', 'is:unfiled'), 'soup is:unfiled');
+  assert.equal(addFilter('soup #x', '#x'), 'soup #x');
+});
+
+test('a filter being typed offers ways to finish it, and stops once it is whole', () => {
+  const o = { folders: [['Work', 3], ['Work/Big Plans', 1], ['Home', 2]], tags: [['client', 4], ['cook', 1]] };
+  assert.deepEqual(complete('soup in:w', o).map(c => c.query), ['soup in:Work ', 'soup in:"Work/Big Plans" ']);
+  assert.deepEqual(complete('in:pla', o).map(c => c.query), ['in:"Work/Big Plans" ']);
+  assert.deepEqual(complete('-#c', o).map(c => c.query), ['-#client ', '-#cook ']);
+  assert.ok(complete('has:', o).some(c => c.query === 'has:task '));
+  for (const s of ['soup', 'in:work', '#client', 'in:work ', 'a#b', '']) assert.deepEqual(complete(s, o), [], s);
+});
+
+test('with no note holding every word, the closest come back with what they lack', () => {
+  clear();
+  const l = [mk('a', 'Garlic soup', 'with lemon'), mk('b', 'Lemon cake', 'sugar'), mk('c', 'Tyres', 'pressure'), ...Array.from({ length: 12 }, (_, i) => mk('z' + i, 'Filler ' + i, 'plain'))];
+  const m = new Map(l.map(n => [n.id, n]));
+  l.forEach(index);
+  assert.deepEqual(nearly('garlic lemon zebra', m).map(x => [x.note.id, x.miss]), [['a', ['zebra']], ['b', ['garlic', 'zebra']]]);
+  assert.deepEqual(nearly('zebra', m), []);
+  assert.deepEqual(nearly('zebra giraffe', m), []);
 });

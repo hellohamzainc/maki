@@ -4,6 +4,7 @@ import * as ui from './ui.js';
 const T = window.__TAURI__;
 const $ = id => document.getElementById(id);
 const PREF = 'npplus.desktop';
+export let quit = null;
 export const on = !!T;
 
 const prefs = () => { try { return { tray: true, ...JSON.parse(localStorage.getItem(PREF) || '{}') }; } catch { return { tray: true }; } };
@@ -34,12 +35,13 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
     e.preventDefault();
     await w.hide();
   });
-  T.event.listen('natino-quit', async () => {
+  quit = async () => {
     await save();
     await beforeQuit?.();
     if (pending) try { return await install(pending); } catch (e) { console.error(e); }
     T.core.invoke('quit_app');
-  });
+  };
+  T.event.listen('natino-quit', () => quit());
   T.event.listen('natino-new', () => onNew());
   const take = () => T.core.invoke('take_opened').then(list => list?.length && onFiles(list), () => {});
   T.event.listen('natino-opened', take);

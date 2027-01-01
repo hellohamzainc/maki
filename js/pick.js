@@ -1,5 +1,6 @@
+import { ICON } from './icons.js';
 
-const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHECK = ICON.check;
 const VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 const phone = () => matchMedia('(max-width: 700px)').matches;
 let cur = null;

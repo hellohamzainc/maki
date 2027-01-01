@@ -1,5 +1,6 @@
 import { inline, esc, safeUrl, bareUrl, urlLabel, urlHref, FENCE, closes } from './md.js';
 import * as store from './store.js';
+import { ICON } from './icons.js';
 import * as attach from './attach.js';
 import { htmlToMd, tsvToMd } from './paste.js';
 import { marker } from './merge.js';
@@ -20,32 +21,31 @@ const cells = r => r.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/
 const opens = (l, next) => FENCE.test(l) || HR.test(l) || !!marker(l) || HEAD.test(l) || QUOTE.test(l) || LI.test(l) || OL.test(l)
   || (l.includes('|') && isSep(next || ''));
 
-const I = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
-const NOTE = I('<path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/>');
-const PLUS = I('<path d="M12 5v14M5 12h14"/>');
+const NOTE = ICON.note;
+const PLUS = ICON.plus;
 const SLASH = [
-  { id: 'p', label: 'Text', hint: '', ico: I('<path d="M5 6.5h14M12 6.5V19"/>'), keys: 'paragraph plain body' },
-  { id: 'h1', label: 'Heading 1', hint: '#', ico: 'H1', keys: 'title big' },
-  { id: 'h2', label: 'Heading 2', hint: '##', ico: 'H2', keys: 'subtitle section' },
-  { id: 'h3', label: 'Heading 3', hint: '###', ico: 'H3', keys: 'small section' },
-  { id: 'li', label: 'Bulleted list', hint: '-', ico: I('<path d="M10 6.5h10M10 12h10M10 17.5h10"/><circle cx="5" cy="6.5" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="17.5" r="1" fill="currentColor"/>'), keys: 'bullet unordered ul' },
-  { id: 'ol', label: 'Numbered list', hint: '1.', ico: I('<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M4 5l1.5-1v5M3.8 14.2a1.4 1.4 0 012.5.8c0 1.2-2.5 2-2.5 3h2.6"/>'), keys: 'ordered numbers ol' },
-  { id: 'task', label: 'To-do list', hint: '[]', ico: I('<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'), keys: 'checkbox task todo check' },
-  { id: 'quote', label: 'Quote', hint: '>', ico: I('<path d="M9 6H4v6h5zM20 6h-5v6h5"/><path d="M9 12c0 4-2 5-5 6M20 12c0 4-2 5-5 6"/>'), keys: 'blockquote cite' },
-  { id: 'code', label: 'Code block', hint: '```', ico: I('<path d="M9 7.5L4.5 12 9 16.5M15 7.5L19.5 12 15 16.5"/>'), keys: 'snippet pre program' },
-  { id: 'hr', label: 'Divider', hint: '---', ico: I('<path d="M4 12h16"/>'), keys: 'rule line separator hr' },
-  { id: 'table', label: 'Table', hint: '| |', ico: I('<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M12 5v14"/>'), keys: 'grid rows columns' },
-  { id: 'link', label: 'Link to note', hint: '[[', ico: I('<path d="M10.5 13.5a4 4 0 006 .5l2.5-2.5a4.2 4.2 0 00-6-6L11.8 6.7"/><path d="M13.5 10.5a4 4 0 00-6-.5L5 12.5a4.2 4.2 0 006 6l1.2-1.2"/>'), keys: 'wiki page mention' },
-  { id: 'media', label: 'Image or video', hint: '', ico: I('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.8-4.8L6 19"/>'), keys: 'picture photo image video media upload attach camera' },
-  { id: 'file', label: 'File', hint: '', ico: I('<path d="M14 3.5H7.5a2 2 0 00-2 2v13a2 2 0 002 2h9a2 2 0 002-2V8z"/><path d="M14 3.5V8h4.5"/>'), keys: 'file attach zip pdf document upload' },
-  { id: 'template', label: 'Template', hint: '', ico: I('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>'), keys: 'template snippet boilerplate insert' },
-  { id: 'date', label: 'Today’s date', hint: '', ico: I('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'), keys: 'day now today' },
-  { id: 'time', label: 'Current time', hint: '', ico: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), keys: 'clock now' },
+  { id: 'p', label: 'Text', hint: '', ico: ICON.text, keys: 'paragraph plain body' },
+  { id: 'h1', label: 'Heading 1', hint: '#', ico: ICON.h1, keys: 'title big' },
+  { id: 'h2', label: 'Heading 2', hint: '##', ico: ICON.h2, keys: 'subtitle section' },
+  { id: 'h3', label: 'Heading 3', hint: '###', ico: ICON.h3, keys: 'small section' },
+  { id: 'li', label: 'Bulleted list', hint: '-', ico: ICON.ul, keys: 'bullet unordered ul' },
+  { id: 'ol', label: 'Numbered list', hint: '1.', ico: ICON.ol, keys: 'ordered numbers ol' },
+  { id: 'task', label: 'To-do list', hint: '[]', ico: ICON.task, keys: 'checkbox task todo check' },
+  { id: 'quote', label: 'Quote', hint: '>', ico: ICON.quote, keys: 'blockquote cite' },
+  { id: 'code', label: 'Code block', hint: '```', ico: ICON.source, keys: 'snippet pre program' },
+  { id: 'hr', label: 'Divider', hint: '---', ico: ICON.minus, keys: 'rule line separator hr' },
+  { id: 'table', label: 'Table', hint: '| |', ico: ICON.table, keys: 'grid rows columns' },
+  { id: 'link', label: 'Link to note', hint: '[[', ico: ICON.link, keys: 'wiki page mention' },
+  { id: 'media', label: 'Image or video', hint: '', ico: ICON.image, keys: 'picture photo image video media upload attach camera' },
+  { id: 'file', label: 'File', hint: '', ico: ICON.clip, keys: 'file attach zip pdf document upload' },
+  { id: 'template', label: 'Template', hint: '', ico: ICON.template, keys: 'template snippet boilerplate insert' },
+  { id: 'date', label: 'Today’s date', hint: '', ico: ICON.cal, keys: 'day now today' },
+  { id: 'time', label: 'Current time', hint: '', ico: ICON.clock, keys: 'clock now' },
 ];
 let snippets = () => [];
 export const setSnippets = fn => (snippets = fn);
-const TPL = I('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>');
-const CAL = I('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>');
+const TPL = ICON.template;
+const CAL = ICON.cal;
 const dayFmt = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
 function dates() {
@@ -160,7 +160,7 @@ export function mount(node, h) {
   grip.className = 'grip';
   grip.hidden = true;
   grip.title = 'Click for options · Drag to move';
-  grip.innerHTML = I('<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>');
+  grip.innerHTML = ICON.grip;
   grip.addEventListener('pointerdown', startDrag);
   grip.addEventListener('mouseenter', () => clearTimeout(gripOff));
   grip.addEventListener('mouseleave', e => !drag && !gripFor?.h.contains(e.relatedTarget) && hideGrip());
@@ -1962,7 +1962,7 @@ function closeAc() {
   if (was?.field && ac.contains(document.activeElement)) document.activeElement.blur();
 }
 
-const FIND = I('<circle cx="11" cy="11" r="6.5"/><path d="M19.5 19.5l-3.6-3.6"/>');
+const FIND = ICON.search;
 function openLink(node, start) {
   acs = { mode: 'link', node, start, i: 0, items: [], q: '', field: true, h: host };
   ac.dataset.mode = 'link';

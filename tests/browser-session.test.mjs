@@ -52,3 +52,24 @@ test('another open Natino tab prevents cleanup', async () => {
   await session.alone(async () => calls++);
   assert.equal(calls, 1);
 });
+
+test('a lone tab can sign out although the browser frees its lock a moment later', async () => {
+  const held = new Set();
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: {
+    request: async (_, opts, work) => {
+      await null;
+      if (opts.ifAvailable && held.size) return work(null);
+      const lock = {};
+      held.add(lock);
+      try { return await work(lock); }
+      finally { await new Promise(r => setTimeout(r, 5)); held.delete(lock); }
+    },
+  } });
+  await session.enterSession();
+  let calls = 0;
+  await session.alone(async () => calls++);
+  assert.equal(calls, 1);
+  held.add('another tab');
+  await assert.rejects(session.alone(async () => calls++), /Close other/);
+  assert.equal(calls, 1);
+});

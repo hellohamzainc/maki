@@ -8,7 +8,7 @@ import { adopt } from './match.js';
 import { listen } from './claude-read.js';
 import { merge } from './merge.js';
 
-export const ROOT = '/Users/mesure/Natino Claude';
+export const ROOT = '/Users/mesure/Maki Claude';
 const KEY = 'claude-folder-v1';
 const context = () => vault.ctx('meta', KEY, 'record');
 const fail = message => { throw new Error(message); };

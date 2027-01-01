@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { BUILD } from './build.js';
 
 const $ = id => document.getElementById(id);
-const CACHE = 'natino-app';
+const CACHE = 'maki-app';
 let busy = false, ready = false;
 
 async function restart() {

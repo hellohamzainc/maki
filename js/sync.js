@@ -109,7 +109,7 @@ let lane = Promise.resolve();
 const serial = fn => { const r = lane.then(fn); lane = r.catch(() => {}); return r; };
 let leader = true, queued = false;
 export const leads = () => leader;
-const LOCK = 'natino-sync';
+const LOCK = 'maki-sync';
 const keep = () => new Promise(() => { leader = true; start(); });
 const follow = () => enabled() ? report('on', 'Syncing in another tab') : report('off', 'Local only');
 const queue = () => {

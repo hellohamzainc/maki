@@ -44,7 +44,7 @@ const throws = async (name, fn) => { try { await fn(); fail++; console.log('  FA
 console.log('\nsetup');
 const { codes } = await v.setup('correct horse battery staple');
 ok('8 recovery codes', codes.length === 8);
-ok('code format', /^NATINO-R1-[A-F0-9]{8}(-[A-F0-9]{8}){4}$/.test(codes[0]));
+ok('code format', /^MAKI-R1-[A-F0-9]{8}(-[A-F0-9]{8}){4}$/.test(codes[0]));
 ok('enabled', v.isEnabled());
 ok('unlocked', v.isUnlocked());
 ok('second setup refused', await (async () => { try { await v.setup('x'); return false; } catch { return true; } })());
@@ -107,7 +107,7 @@ ok('the used code is burned', rec.remaining === 7);
 ok('notes open after recovery', (await v.decryptNote(sealed)).body === note.body);
 ok('same code cannot be used twice', !(await v.recoverWithCode(codes[2], 'again')).ok);
 ok('a different code still works', (await v.recoverWithCode(codes[5], 'third passphrase')).ok);
-ok('garbage code rejected', !(await v.recoverWithCode('NATINO-R1-DEADBEEF-00000000-00000000-00000000-00000000', 'x')).ok);
+ok('garbage code rejected', !(await v.recoverWithCode('MAKI-R1-DEADBEEF-00000000-00000000-00000000-00000000', 'x')).ok);
 ok('messy paste is parsed', (await v.recoverWithCode('  code:\n' + codes[7].toLowerCase() + '  \n', 'fourth')).ok);
 
 console.log('\nsync descriptor');

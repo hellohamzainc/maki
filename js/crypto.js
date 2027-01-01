@@ -2,12 +2,12 @@
 const META_KEY = 'npplus.enc';
 const ITERATIONS = 1e6;
 const ENC_PREFIX = 'np2:';
-const AAD_NS = 'natino/np2/';
-const VERIFIER_TEXT = 'natino-ok';
+const AAD_NS = 'maki/np2/';
+const VERIFIER_TEXT = 'maki-ok';
 const KEY_DB = 'npplus-enc-vault';
 const KEY_STORE = 'k';
 const RECOVERY_COUNT = 8;
-const RECOVERY_PREFIX = 'NATINO-R1';
+const RECOVERY_PREFIX = 'MAKI-R1';
 const PREVIOUS_WRAPPERS = 3;
 
 const VERIFIER_CTX = 'vault:verifier';
@@ -16,7 +16,7 @@ const RECOVERY_CTX = 'vault:recovery:';
 const DESCRIPTOR_CTX = 'vault:descriptor';
 const PASSKEY_KEY = 'npplus.enc-passkeys';
 const PASSKEY_CTX = 'vault:passkey:';
-const PASSKEY_INFO = 'natino/passkey/v1';
+const PASSKEY_INFO = 'maki/passkey/v1';
 
 let dataKey = null;
 let pending = null;
@@ -137,14 +137,14 @@ function parseCodes(value) {
   const out = [], seen = new Set();
   let from = 0;
   while (from < src.length) {
-    const start = src.indexOf('NATINO', from);
+    const start = src.indexOf('MAKI', from);
     if (start < 0) break;
-    const m = src.slice(start, start + 128).replace(/[^A-Z0-9]/g, '').match(/^NATINOR1([A-F0-9]{8})([A-F0-9]{32})/);
+    const m = src.slice(start, start + 128).replace(/[^A-Z0-9]/g, '').match(/^MAKIR1([A-F0-9]{8})([A-F0-9]{32})/);
     if (m) {
       const code = RECOVERY_PREFIX + '-' + m[1] + '-' + m[2].match(/.{8}/g).join('-');
       if (!seen.has(code)) { seen.add(code); out.push({ id: m[1], code }); }
     }
-    from = start + 6;
+    from = start + 4;
   }
   return out;
 }

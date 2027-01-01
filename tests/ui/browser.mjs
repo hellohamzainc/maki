@@ -38,7 +38,7 @@ const printed = (proc, re, name) => new Promise((res, rej) => {
 });
 
 export async function launch() {
-  const port = await freePort(), dir = mkdtempSync(join(tmpdir(), 'natino-ui-'));
+  const port = await freePort(), dir = mkdtempSync(join(tmpdir(), 'maki-ui-'));
   const server = spawn(process.execPath, [fileURLToPath(new URL('../../dev/static-server.mjs', import.meta.url))], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' } });
   let chrome;
   const stop = async () => {

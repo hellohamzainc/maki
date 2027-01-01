@@ -1,6 +1,6 @@
 // Only browser windows participate. Never delete files through a saved handle.
 const CLEAN = 'npplus.signout-cleanup';
-const SESSION = 'natino-browser-session';
+const SESSION = 'maki-browser-session';
 const blocked = 'Close other Maki tabs and windows, then try again.';
 export const cleaning = () => !!localStorage.getItem(CLEAN);
 export const beginCleanup = () => localStorage.setItem(CLEAN, 'firebase');
@@ -22,7 +22,7 @@ export async function finishCleanup(retry) {
     cacheCleared();
   }
   await Promise.all([drop('notepad-plus'), drop('npplus-enc-vault')]);
-  if (globalThis.caches) await caches.delete('natino-shared');
+  if (globalThis.caches) await caches.delete('maki-shared');
   for (const storage of [localStorage, sessionStorage]) {
     for (const k of Object.keys(storage)) {
       if (k.startsWith('npplus.') && k !== CLEAN && k !== 'npplus.firebase') storage.removeItem(k);

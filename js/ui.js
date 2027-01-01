@@ -142,7 +142,7 @@ export const prefsSnapshot = () => {
   return { prefs: { ...Object.fromEntries(SYNCED.map(k => [k, state[k]])), items: Object.fromEntries(Object.entries(ITEMS).map(([k, [get]]) => [k, { at: itemsAt[k] || 0, v: get() }])) }, at: prefsAt };
 };
 
-const { SCHEMES, hexOf } = window.natinoTheme;
+const { SCHEMES, hexOf } = window.makiTheme;
 const schemeArt = ([, , canvas, page, ink, accent], at = '') => `<g${at}><rect width="60" height="40" rx="5" fill="${canvas}"/><path d="M20 7h40v28a5 5 0 01-5 5H20z" fill="${page}"/><path d="M6 11h8M6 23h8M6 29h6" stroke="${ink}" stroke-opacity=".4" stroke-width="2"/><path d="M6 17h8" stroke="${accent}" stroke-width="3"/><path d="M27 15h17" stroke="${ink}" stroke-width="3"/><path d="M27 22h25M27 28h20" stroke="${ink}" stroke-opacity=".4" stroke-width="2"/></g>`;
 const ACCENTS = { vermilion: ['Vermilion', '#F0542C'], blue: ['Blue', '#2F6FEB'], green: ['Green', '#1F9D5C'], violet: ['Violet', '#7C5CE6'], pink: ['Pink', '#E0457B'], amber: ['Amber', '#E59A12'], graphite: ['Graphite', '#3D3B36'] };
 const DENSE = { tight: 'Tight', compact: 'Compact', standard: 'Standard' };
@@ -273,8 +273,8 @@ function readPrefs(s) {
     mode: s.mode === 'source' ? 'source' : 'live',
     rail: s.rail === true,
     side: s.side !== false && !isMobile(),
-    theme: window.natinoTheme.scheme(s.theme),
-    accent: window.natinoTheme.accent(s.accent),
+    theme: window.makiTheme.scheme(s.theme),
+    accent: window.makiTheme.accent(s.accent),
     scope: s.scope === 'pinned' ? 'pinned' : 'all',
     // Builds before 243 stored this as `ambient`: clock, both, words or off.
     clock: typeof s.clock === 'boolean' ? s.clock : s.ambient !== 'off',
@@ -1835,7 +1835,7 @@ export function switchSpace(id) {
 
 function applySpaces(v) {
   const ok = s => s && typeof s.id === 'string' && /^[\w-]{1,32}$/.test(s.id) && typeof s.name === 'string' && typeof s.root === 'string';
-  const seen = new Set(), list = [].concat(v?.list || []).filter(ok).map(s => ({ id: s.id, name: s.name.trim().slice(0, 60) || 'Workspace', root: store.folderOf(s.root), accent: typeof s.accent === 'string' && window.natinoTheme.accent(s.accent) === s.accent.toLowerCase() ? s.accent.toLowerCase() : 'blue', ...s.archive === true ? { archive: true } : {} }))
+  const seen = new Set(), list = [].concat(v?.list || []).filter(ok).map(s => ({ id: s.id, name: s.name.trim().slice(0, 60) || 'Workspace', root: store.folderOf(s.root), accent: typeof s.accent === 'string' && window.makiTheme.accent(s.accent) === s.accent.toLowerCase() ? s.accent.toLowerCase() : 'blue', ...s.archive === true ? { archive: true } : {} }))
     .filter(s => !/^Templates(\/|$)/.test(s.root) && !/(^|\/)\.\.?(\/|$)/.test(s.root) &&!seen.has(s.root.toLowerCase()) && !seen.has('#' + s.id) && seen.add(s.root.toLowerCase()).add('#' + s.id));
   if (list.length && !list.some(s => !s.root)) list.unshift({ id: 'personal', name: 'Personal', root: '', accent: 'vermilion' });
   const was = spaces.enabled(), from = spaces.current()?.id;
@@ -3067,14 +3067,14 @@ function bindNav() {
     dirMenu(e.clientX, e.clientY, f);
   });
   let dragF = null, dragN = null, spot = null;
-  const dragNotes = (e, id) => { dragF = null; dragN = picked.has(id) ? [...picked] : [id]; e.dataTransfer.setData('text/x-natino-note', dragN.join(',')); };
+  const dragNotes = (e, id) => { dragF = null; dragN = picked.has(id) ? [...picked] : [id]; e.dataTransfer.setData('text/x-maki-note', dragN.join(',')); };
   el.list.addEventListener('dragstart', e => {
     const row = e.target.closest('.row');
     if (row) dragNotes(e, row.dataset.id);
   });
   let over = null;
   const mark = b => { if (over !== b) { over?.classList.remove('drop'); (over = b)?.classList.add('drop'); } };
-  const target = e => e.dataTransfer.types.includes('text/x-natino-note') && (x => x?.dataset.in ? treeRow('folder', x.dataset.in) : x)(e.target.closest('[data-in], [data-folder], [data-nav=archive], [data-nav=trash], [data-nav=pinned], [data-sec=pinned]')) || null;
+  const target = e => e.dataTransfer.types.includes('text/x-maki-note') && (x => x?.dataset.in ? treeRow('folder', x.dataset.in) : x)(e.target.closest('[data-in], [data-folder], [data-nav=archive], [data-nav=trash], [data-nav=pinned], [data-sec=pinned]')) || null;
   const markF = s => {
     spot?.el.classList.remove('drop', 'drop-before', 'drop-after');
     spot = s;
@@ -3113,7 +3113,7 @@ function bindNav() {
     if (!r || r.dataset.folder === '/') return;
     dragN = null;
     dragF = r.dataset.folder;
-    e.dataTransfer.setData('text/x-natino-folder', dragF);
+    e.dataTransfer.setData('text/x-maki-folder', dragF);
     e.dataTransfer.effectAllowed = 'move';
   });
   el.side.addEventListener('dragend', () => { dragF = dragN = null; markF(null); mark(null); });
@@ -3142,7 +3142,7 @@ function bindNav() {
       const p = parentOf(s.f);
       return relocate(f, p === parentOf(f) ? f : (p ? p + '/' : '') + leaf(f), { of: s.f, after: s.where === 'after' });
     }
-    const b = target(e), ids = e.dataTransfer.getData('text/x-natino-note').split(',').filter(Boolean);
+    const b = target(e), ids = e.dataTransfer.getData('text/x-maki-note').split(',').filter(Boolean);
     const s = dragN && spot;
     mark(null);
     markF(null);
@@ -4867,10 +4867,10 @@ export function toggleSide(force, save = true) {
 const dark = matchMedia('(prefers-color-scheme: dark)');
 dark.addEventListener('change', () => state.theme === 'system' && applyTheme());
 
-const applyTheme = () => window.natinoTheme.apply(state.theme, spaces.current()?.accent || state.accent);
+const applyTheme = () => window.makiTheme.apply(state.theme, spaces.current()?.accent || state.accent);
 
 export function setAccent(a) {
-  a = window.natinoTheme.accent(a);
+  a = window.makiTheme.accent(a);
   if (spaces.on()) { spaces.current().accent = a; spaces.save(); paintSpace(); } else state.accent = a;
   applyTheme();
   paintSettings();
@@ -5345,7 +5345,7 @@ function bindSettingsUI() {
   $('rem-try').oninput = e => ($('rem-out').textContent = tryPhrase(e.target.value));
   $('rem-allow').onclick = async () => { await remind.askPermission(); paintSettings(); };
   $('set-theme').innerHTML = Object.entries(schemeNames).map(([k, name]) => `<button data-theme="${k}" title="${name}" aria-label="${name}"><svg viewBox="0 0 60 40">${SCHEMES[k] ? schemeArt(SCHEMES[k]) : schemeArt(SCHEMES.light) + schemeArt(SCHEMES.dark, ' style="clip-path: inset(0 0 0 50%)"')}</svg><span>${name}</span></button>`).join('');
-  $('set-accent').oninput = e => window.natinoTheme.apply(state.theme, e.target.value);
+  $('set-accent').oninput = e => window.makiTheme.apply(state.theme, e.target.value);
   $('set-accent').onchange = e => setAccent(e.target.value);
   $('set-accent-reset').onclick = () => setAccent('vermilion');
   $('set-swatches').onclick = e => e.target.dataset.acc && setAccent(e.target.dataset.acc);

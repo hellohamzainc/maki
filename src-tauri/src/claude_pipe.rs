@@ -7,8 +7,8 @@ use std::{
 };
 use serde_json::Value;
 
-pub const ROOT: &str = concat!(env!("HOME"), "/Natino Claude");
-const IN: &str = ".natino.in";
+pub const ROOT: &str = concat!(env!("HOME"), "/Maki Claude");
+const IN: &str = ".maki.in";
 pub const MAX_REPLY: u64 = 6_100_000;
 type Result<T> = std::result::Result<T, &'static str>;
 const DENY: &str = "Claude folder unavailable. Open and unlock Maki and enable read access.";
@@ -18,7 +18,7 @@ pub fn valid_key(s: &str) -> bool {
 }
 
 pub fn control(s: &str) -> bool {
-    s == IN || s.strip_prefix(".natino-").and_then(|s|s.strip_suffix(".reply")).is_some_and(valid_key)
+    s == IN || s.strip_prefix(".maki-").and_then(|s|s.strip_suffix(".reply")).is_some_and(valid_key)
 }
 
 pub fn directory(path: &Path) -> Result<File> {
@@ -82,7 +82,7 @@ impl Drop for Pipe {
 pub fn ask(dir: &File, request: Value) -> Result<Value> {
     let key = uuid::Uuid::new_v4().simple().to_string();
     let mut input = Pipe::open(dir, IN, false)?;
-    let mut reply = Pipe::open(dir, &format!(".natino-{key}.reply"), true)?;
+    let mut reply = Pipe::open(dir, &format!(".maki-{key}.reply"), true)?;
     let line = format!("{}\n", serde_json::json!({"key":key,"request":request}));
     if line.len() > 512 || input.file.write(line.as_bytes()).map_err(|_| DENY)? != line.len() { return Err(DENY); }
     let until = Instant::now() + Duration::from_secs(12);
@@ -133,7 +133,7 @@ impl Server {
 
     pub fn reply(&self, key: &str, data: &Value) -> Result<()> {
         if !valid_key(key) { return Err(DENY); }
-        let mut target = Pipe::open(&self.input.dir, &format!(".natino-{key}.reply"), false)?;
+        let mut target = Pipe::open(&self.input.dir, &format!(".maki-{key}.reply"), false)?;
         let line = format!("{data}\n");
         if line.len() as u64 > MAX_REPLY { return Err(DENY); }
         let until = Instant::now() + Duration::from_secs(4);

@@ -4,7 +4,7 @@
 
 1. Open **Maki Claude Preview.app** on the Work drive. It runs separately from Maki and Maki Sandbox. Choose local use and skip Firebase for this test. Keep your normal installation.
 2. Create a Maki folder called **Demo**. Put a made-up note there, a different one in **Demo/Child**, and a third one outside Demo. Avoid personal notes.
-3. In **Settings → Files → Claude**, click **Choose folder…** and select **Demo**. In the Mac folder picker press Command-Shift-G, enter `~/Natino Claude` and choose that empty folder. Create it first if it is missing. Never choose your all-notes export.
+3. In **Settings → Files → Claude**, click **Choose folder…** and select **Demo**. In the Mac folder picker press Command-Shift-G, enter `~/Maki Claude` and choose that empty folder. Create it first if it is missing. Never choose your all-notes export.
 4. Check that only the first note appears. Edit that existing Markdown file or the Maki note. Allow a few seconds for changes to arrive. Make new notes in Maki. Keep the filenames unchanged. No attachments, subfolders or trash are exported.
 5. Click **Allow MCP reads…** and **Test reader**. With one note you should see a count of one. This uses the local connection without contacting Claude. **Read history** shows the last 100 requests with times and short IDs, without titles, queries or text.
 6. Move the note out of Demo. Its copy should disappear and the original should remain in Maki. If a file disappears outside Maki, sharing pauses. Restore the original file or folder and click **Retry**. If you cannot restore it, stop sharing, keep the remaining files, save them elsewhere, then start again with an empty directory. Review both versions of any marked conflict.

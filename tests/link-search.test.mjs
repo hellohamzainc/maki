@@ -14,7 +14,7 @@ function setup(list) {
 }
 
 const find = setup([
-  mk('welcome', 'Welcome to Natino', { days: 3 }),
+  mk('welcome', 'Welcome to Notepad', { days: 3 }),
   mk('short', 'Welcome', { days: 30 }),
   mk('kitchen', 'Kitchen renovation quotes', { body: 'The plumber said the pipes are fine.', days: 700 }),
   mk('weekly', 'Weekly review', { days: 2 }),
@@ -27,14 +27,14 @@ const find = setup([
 
 test('the exact title comes first, then titles starting with it', () => {
   assert.deepEqual(find('welcome').slice(0, 2), ['short', 'welcome']);
-  assert.equal(find('Welcome to Natino')[0], 'welcome');
+  assert.equal(find('Welcome to Notepad')[0], 'welcome');
 });
 
-test('words in any order', () => assert.equal(find('natino welcome')[0], 'welcome'));
+test('words in any order', () => assert.equal(find('notepad welcome')[0], 'welcome'));
 test('a word cut short', () => assert.equal(find('kitch renov')[0], 'kitchen'));
 test('a typo or two', () => {
   assert.equal(find('renovaton')[0], 'kitchen');
-  assert.equal(find('welcom to natno')[0], 'welcome');
+  assert.equal(find('welcom to notpad')[0], 'welcome');
 });
 test('letters in order, close together', () => assert.equal(find('wlcm')[0], 'welcome'));
 test('scattered letters across a long title are not a match', () => assert.ok(!find('plumber').includes('long')));

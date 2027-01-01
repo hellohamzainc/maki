@@ -174,7 +174,7 @@ fn deliver(app: &AppHandle, files: Vec<serde_json::Value>) {
     return;
   }
   app.state::<Opened>().0.lock().unwrap().extend(files);
-  let _ = app.emit("natino-opened", ());
+  let _ = app.emit("maki-opened", ());
   show_main(app);
 }
 
@@ -196,7 +196,7 @@ async fn pick_files(app: AppHandle) -> Vec<serde_json::Value> {
 
 #[tauri::command]
 async fn export_document(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<bool, String> {
-  let name = request.headers().get("x-natino-name").and_then(|v| v.to_str().ok()).ok_or("Missing export name")?;
+  let name = request.headers().get("x-maki-name").and_then(|v| v.to_str().ok()).ok_or("Missing export name")?;
   let ext = std::path::Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("");
   if name.contains(['/', '\\', ':']) || !["md", "txt", "json", "zip"].contains(&ext) {
     return Err("Unsupported export".into());
@@ -280,7 +280,7 @@ fn tray_menu(app: &AppHandle, recent: &[(String, String)]) -> tauri::Result<Menu
 #[tauri::command]
 fn set_tray_recent(app: AppHandle, notes: Vec<(String, String)>) -> Result<(), String> {
   let menu = tray_menu(&app, &notes).map_err(|e| e.to_string())?;
-  if let Some(tray) = app.tray_by_id("natino") {
+  if let Some(tray) = app.tray_by_id("maki") {
     tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
   }
   Ok(())
@@ -370,7 +370,7 @@ fn toggle_quick(app: &AppHandle) {
 }
 
 fn quit(app: &AppHandle) {
-  let _ = app.emit("natino-quit", ());
+  let _ = app.emit("maki-quit", ());
   let handle = app.clone();
   std::thread::spawn(move || {
     std::thread::sleep(std::time::Duration::from_secs(4));
@@ -516,7 +516,7 @@ pub fn run() {
         reveal(&late);
       });
 
-      TrayIconBuilder::with_id("natino")
+      TrayIconBuilder::with_id("maki")
         .icon(app.default_window_icon().ok_or("No window icon")?.clone())
         .tooltip("Maki")
         .menu(&tray_menu(app.handle(), &[])?)
@@ -525,13 +525,13 @@ pub fn run() {
           "open" => show_main(app),
           "new" => {
             show_main(app);
-            let _ = app.emit("natino-new", ());
+            let _ = app.emit("maki-new", ());
           }
           "quick" => toggle_quick(app),
           "quit" => quit(app),
           id if id.starts_with("note:") => {
             show_main(app);
-            let _ = app.emit("natino-open-note", id[5..].to_string());
+            let _ = app.emit("maki-open-note", id[5..].to_string());
           }
           _ => {}
         })
@@ -606,7 +606,7 @@ mod tests {
 
   #[test]
   fn file_args_skip_the_binary_and_flags() {
-    let args: Vec<String> = ["natino", "--hidden", "/tmp/a.md", "--x=1", "b.txt"].iter().map(|s| s.to_string()).collect();
+    let args: Vec<String> = ["maki", "--hidden", "/tmp/a.md", "--x=1", "b.txt"].iter().map(|s| s.to_string()).collect();
     assert_eq!(file_args(&args), vec![PathBuf::from("/tmp/a.md"), PathBuf::from("b.txt")]);
   }
 

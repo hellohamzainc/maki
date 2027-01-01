@@ -34,7 +34,7 @@ test('browser cleanup retries failures and removes only Maki data, retaining cus
   assert.ok(session.cleaning());
   blocked = false;
   await session.finishCleanup();
-  assert.deepEqual([...new Set(deleted)], ['notepad-plus', 'npplus-enc-vault', 'natino-shared']);
+  assert.deepEqual([...new Set(deleted)], ['notepad-plus', 'npplus-enc-vault', 'maki-shared']);
   assert.deepEqual({ ...localStorage }, { other: 'untouched', 'npplus.firebase': 'project' });
   assert.deepEqual({ ...sessionStorage }, {});
 });

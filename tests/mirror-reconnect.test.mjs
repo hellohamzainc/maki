@@ -90,7 +90,7 @@ test('reconnecting the same folder adds nothing', async () => {
 
 test('copies from another place join the note instead of doubling it', async () => {
   store.create({ body: '# Plan\n\nfirst thing to do\nsecond thing to do\nadded in the browser', folder: 'Work' });
-  put('natino-notes/Plan.md', '# Plan\n\nfirst thing to do\nsecond thing to do');
+  put('maki-notes/Plan.md', '# Plan\n\nfirst thing to do\nsecond thing to do');
   await connect();
   assert.deepEqual(bodies(), ['# Plan\n\nfirst thing to do\nsecond thing to do\nadded in the browser']);
 });

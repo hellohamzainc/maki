@@ -44,7 +44,7 @@
     const m = document.querySelector('meta[name=theme-color]');
     if (m) m.content = SCHEMES[t][2];
   };
-  window.natinoTheme = { SCHEMES, NAMED, apply, scheme, accent, hexOf };
+  window.makiTheme = { SCHEMES, NAMED, apply, scheme, accent, hexOf };
   document.documentElement.classList.toggle('mac', /Mac|iPhone|iPad/.test(navigator.platform));
   let s = {};
   try { s = JSON.parse(localStorage.getItem('npplus.ui')) || {}; } catch {}

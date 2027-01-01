@@ -104,7 +104,7 @@ impl Directory {
         if self.read_at(&n)?.as_deref() != expected { return Err(CHANGED.into()); }
         if next == expected { return Ok(()); }
         let dir = self.file.as_raw_fd();
-        let tmp = CString::new(format!(".natino-{}", uuid::Uuid::new_v4())).unwrap();
+        let tmp = CString::new(format!(".maki-{}", uuid::Uuid::new_v4())).unwrap();
         let rename = |a: &CString, b: &CString, flags| unsafe {
             libc::renameatx_np(dir, a.as_ptr(), dir, b.as_ptr(), flags) == 0
         };
@@ -124,7 +124,7 @@ impl Directory {
         } else if !rename(&n, &tmp, libc::RENAME_EXCL) { return Err(CHANGED.into()); }
         if self.read_at(&tmp).ok().flatten().as_deref() != expected {
             if !rename(&tmp, &n, if next.is_some() { libc::RENAME_SWAP } else { libc::RENAME_EXCL }) {
-                return Err("Concurrent edit retained in a hidden .natino- recovery file. Stop and recover it.".into());
+                return Err("Concurrent edit retained in a hidden .maki- recovery file. Stop and recover it.".into());
             }
             if next.is_some() { remove(); }
             return Err(CHANGED.into());
@@ -145,7 +145,7 @@ fn open(app: &AppHandle, pick: bool, expected: &str) -> Result<String> {
     let root = Path::new(ROOT);
     let config = config(app)?;
     let grant = if pick {
-        let chosen = app.dialog().file().set_title("Choose the empty Natino Claude folder in your home folder")
+        let chosen = app.dialog().file().set_title("Choose the empty Maki Claude folder in your home folder")
             .blocking_pick_folder().ok_or("Cancelled")?.into_path().map_err(|_| LOST)?;
         if chosen != root { return Err(format!("Choose only {ROOT}")); }
         None

@@ -56,7 +56,7 @@ fn handle(msg: Value, ready: &mut bool, ask: impl FnOnce(Value) -> Option<Value>
             let v = params["protocolVersion"].as_str().filter(|v| PROTOCOLS.contains(v)).unwrap_or(PROTOCOLS[0]);
             *ready = true;
             json!({"protocolVersion":v,"capabilities":{"tools":{}},
-                   "serverInfo":{"name":"natino-reader","version":env!("CARGO_PKG_VERSION")},"instructions":RULE})
+                   "serverInfo":{"name":"maki-reader","version":env!("CARGO_PKG_VERSION")},"instructions":RULE})
         }
         "ping" => json!({}),
         _ if !*ready => return Some(error(id,-32002,"Initialize first")),

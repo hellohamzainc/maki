@@ -109,7 +109,7 @@ async function download(name, text, type = 'text/markdown') {
     try {
       const bytes = text instanceof Blob ? new Uint8Array(await text.arrayBuffer()) : new TextEncoder().encode(text);
       const filename = name.replace(/[^a-zA-Z0-9._ -]/g, '_');
-      return await window.__TAURI__.core.invoke('export_document', bytes, { headers: { 'x-natino-name': filename } });
+      return await window.__TAURI__.core.invoke('export_document', bytes, { headers: { 'x-maki-name': filename } });
     } catch (e) { ui.toast('Export failed. ' + (e?.message || e), 7000); return false; }
   }
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -595,7 +595,7 @@ async function handle(cmd, id) {
       ui.commit();
       await store.flush();
       if (desktop.on) desktop.openNoteWindow(active.id);
-      else if (!window.open(`${location.pathname}?solo=${encodeURIComponent(active.id)}`, 'natino-' + active.id, 'popup,width=760,height=860')) ui.toast('The browser blocked the new window — allow pop-ups for Maki');
+      else if (!window.open(`${location.pathname}?solo=${encodeURIComponent(active.id)}`, 'maki-' + active.id, 'popup,width=760,height=860')) ui.toast('The browser blocked the new window — allow pop-ups for Maki');
       break;
     }
     case 'from-template': {
@@ -1264,7 +1264,7 @@ async function switchAccount(who, uid) {
 
 function bindWindows() {
   if (!('BroadcastChannel' in window)) return;
-  const bc = new BroadcastChannel('natino-notes');
+  const bc = new BroadcastChannel('maki-notes');
   let hearing = false;
   const heard = new Map();
   store.on((type, n) => {
@@ -2003,7 +2003,7 @@ function land(welcome) {
   }
 }
 
-const painted = () => { document.getElementById('app').classList.remove('loading'); performance.mark?.('natino:painted'); };
+const painted = () => { document.getElementById('app').classList.remove('loading'); performance.mark?.('maki:painted'); };
 
 async function hydrate(opts) {
   try { return await fill(opts); } finally { painted(); }
@@ -2107,7 +2107,7 @@ function captured(dest, text, id) {
 // Save: any website can POST a form to ./share, so parking several used to write notes nobody had seen.
 async function drainShared() {
   if (desktop.on || !self.caches || (vault.isEnabled() && !vault.isUnlocked())) return;
-  const c = await caches.open('natino-shared');
+  const c = await caches.open('maki-shared');
   const items = [];
   for (const r of await c.keys()) {
     const it = await (await c.match(r))?.json().catch(() => null);

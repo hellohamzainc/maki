@@ -1,5 +1,5 @@
-const CACHE = 'natino-app';
-const SHARED = 'natino-shared';
+const CACHE = 'maki-app';
+const SHARED = 'maki-shared';
 const ASSETS = [
   './', './index.html', './css/app.css', './css/basecoat.css', './css/fonts.css', './manifest.webmanifest', './icons/icon.svg',
   './js/main.js', './js/browser-session.js', './js/ui.js', './js/store.js', './js/spaces.js', './js/search.js', './js/tidy.js', './js/md.js', './js/idb.js', './js/sync.js', './js/merge.js', './js/match.js', './js/live.js', './js/format.js', './js/crypto.js', './js/desktop.js', './js/quick.js', './js/graph.js', './js/history.js', './js/files.js', './js/mirror.js', './js/claude-folder.js', './js/claude-read.js', './js/attach.js', './js/peer.js', './js/pick.js', './js/icons.js', './js/paste.js', './js/remind.js', './js/reminders.js', './js/build.js', './js/update.js', './js/theme.js', './quick.html',

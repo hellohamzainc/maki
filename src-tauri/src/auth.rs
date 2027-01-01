@@ -47,7 +47,7 @@ pub fn start(app: AppHandle, config: Value) -> Result<String, String> {
   std::thread::spawn(move || {
     let result = serve(server, port, &prefix, &origin, &script, &domain, run);
     if RUN.load(Ordering::SeqCst) == run {
-      let _ = app.emit("natino-auth", match result { Ok(v) => v, Err(e) => json!({ "error": e }) });
+      let _ = app.emit("maki-auth", match result { Ok(v) => v, Err(e) => json!({ "error": e }) });
     }
   });
   Ok(url)

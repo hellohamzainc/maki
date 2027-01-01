@@ -41,10 +41,10 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
     if (pending) try { return await install(pending); } catch (e) { console.error(e); }
     T.core.invoke('quit_app');
   };
-  T.event.listen('natino-quit', () => quit());
-  T.event.listen('natino-new', () => onNew());
+  T.event.listen('maki-quit', () => quit());
+  T.event.listen('maki-new', () => onNew());
   const take = () => T.core.invoke('take_opened').then(list => list?.length && onFiles(list), () => {});
-  T.event.listen('natino-opened', take);
+  T.event.listen('maki-opened', take);
   take();
   let trayAt = 0, trayWas = '';
   const tray = () => {
@@ -57,7 +57,7 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
   ui.setRecentHook(tray);
   store.on(type => (type === 'updated' || type === 'deleted' || type === 'purged') && tray());
   tray();
-  T.event.listen('natino-open-note', ({ payload }) => store.notes.get(payload) && ui.openNote(payload));
+  T.event.listen('maki-open-note', ({ payload }) => store.notes.get(payload) && ui.openNote(payload));
   ui.setKeysHook(registerQuick);
   registerQuick();
   $('desk-nav').hidden = false;
@@ -149,7 +149,7 @@ export function googleToken(config) {
     let off = () => {};
     const box = $('authwait');
     const done = () => { off(); box.hidden = true; };
-    T.event.listen('natino-auth', ({ payload }) => {
+    T.event.listen('maki-auth', ({ payload }) => {
       done();
       payload?.idToken ? resolve(payload.idToken) : reject(new Error(payload?.error || 'Sign-in failed.'));
     }).then(u => (off = u));

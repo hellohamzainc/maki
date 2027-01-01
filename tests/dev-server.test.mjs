@@ -46,7 +46,7 @@ test('dotfiles and dot-directories are never served', async () => {
 });
 
 test('only known file types; no source maps, keys or build output by extension', async () => {
-  for (const p of ['/firestore.rules', '/src-tauri/src/lib.rs', '/src-tauri/Cargo.toml', '/CLAUDE.md', '/dev/release.mjs.map', '/natino.key'])
+  for (const p of ['/firestore.rules', '/src-tauri/src/lib.rs', '/src-tauri/Cargo.toml', '/CLAUDE.md', '/dev/release.mjs.map', '/maki.key'])
     assert.equal((await get(p)).status, 404, p);
 });
 

@@ -294,7 +294,7 @@ export async function start() {
   started = true;
   st = await idb.getMeta(KEY).catch(() => null) || null;
   if (st && T && !(await T.core.invoke('vault_root'))) err = 'The folder was moved or deleted. Choose it again.';
-  navigator.locks?.request('natino-mirror', () => { lead = true; kick(0, true); return new Promise(() => {}); });
+  navigator.locks?.request('maki-mirror', () => { lead = true; kick(0, true); return new Promise(() => {}); });
   setInterval(() => !document.hidden && kick(0, true), T ? 4000 : 10000);
   addEventListener('focus', () => kick(0, true));
   hook();
@@ -309,7 +309,7 @@ export async function choose() {
     next = { name: root };
   } else {
     try {
-      const handle = await showDirectoryPicker({ id: 'natino-md', mode: 'readwrite' });
+      const handle = await showDirectoryPicker({ id: 'maki-md', mode: 'readwrite' });
       next = { name: handle.name, handle };
     } catch (e) {
       if (e.name === 'AbortError') return false;

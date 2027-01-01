@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "natino",
+      "name": "maki",
       "runtimeExecutable": "node",
       "runtimeArgs": ["dev/static-server.mjs"],
       "port": 5173,

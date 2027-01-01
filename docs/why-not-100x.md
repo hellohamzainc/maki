@@ -1,13 +1,13 @@
-# Why Natino can't be 100× faster with 50× less code
+# Why Maki can't be 100× faster with 50× less code
 
 Measured on 21 December 2026 with 2,009 test notes, in dark mode with the sidebar open, in Chromium on the Mac. The Mac app uses Apple's WebKit engine, so its exact numbers will differ. The arguments don't depend on them.
 
 ## Part 1: 50× less code
 
-Natino's own code (pages, styles and scripts, without fonts, pictures or the Mac wrapper) was 1,378,662 bytes. One fiftieth of that is **27,573 bytes**.
+Maki's own code (pages, styles and scripts, without fonts, pictures or the Mac wrapper) was 1,378,662 bytes. One fiftieth of that is **27,573 bytes**.
 
 1. Every button, menu, setting and help text needs its words, and every icon needs its drawing. Those have to be stored somewhere.
-2. Natino has about 1,375 different pieces of on-screen text (46,979 bytes) and 172 icon drawings (6,442 bytes). Together that is **53,421 bytes**.
+2. Maki has about 1,375 different pieces of on-screen text (46,979 bytes) and 172 icon drawings (6,442 bytes). Together that is **53,421 bytes**.
 3. 53,421 is almost twice 27,573.
 
 Leaving out every word in `main.js`, which holds the long welcome notes, still leaves 42,401 bytes.
@@ -24,7 +24,7 @@ The only way to get there is to remove features. 27 KB is roughly a plain text b
 
 1. A screen shows new pictures at fixed moments. An ordinary 60 Hz screen does it every **16.7 ms** (thousandths of a second). Nothing you do can show up sooner than the next picture.
 2. For something to look 100× faster, it must have taken at least 100 pictures before: 100 × 16.7 ms = **1.67 seconds**.
-3. The slowest everyday action measured in Natino took **0.33 seconds**. Drawing the first page in a browser tab that had already loaded it once took 0.08.
+3. The slowest everyday action measured in Maki took **0.33 seconds**. Drawing the first page in a browser tab that had already loaded it once took 0.08.
 
 So none of those actions was slow enough to look 100× faster. The most anyone could ever see is 0.33 ÷ 0.0167 = **20×**, on the slowest one, and about 5× on that first page. **For everyday use, 100× faster is impossible to see.** ∎
 

@@ -112,7 +112,7 @@ pub async fn vault_pick(app: AppHandle) -> Result<Option<String>, String> {
   let dir = picked.into_path().map_err(|e| e.to_string())?;
   let real = std::fs::canonicalize(dir).map_err(|e| e.to_string())?;
   #[cfg(target_os = "macos")]
-  if crate::claude_folder::overlaps(&real) { return Err("Keep the all-notes folder separate from Natino Claude.".into()); }
+  if crate::claude_folder::overlaps(&real) { return Err("Keep the all-notes folder separate from Maki Claude.".into()); }
   app.state::<Root>().set(Some(real.clone()))?;
   Ok(Some(real.to_string_lossy().into()))
 }
@@ -190,7 +190,7 @@ pub fn write_atomic(full: &Path, text: &str) -> Result<(), String> {
 
 #[cfg(not(target_os = "macos"))]
 pub fn write_atomic(full: &Path, text: &str) -> Result<(), String> {
-  let tmp = full.with_file_name(format!(".{}.natino-tmp", full.file_name().ok_or("bad path")?.to_string_lossy()));
+  let tmp = full.with_file_name(format!(".{}.maki-tmp", full.file_name().ok_or("bad path")?.to_string_lossy()));
   std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
   std::fs::rename(&tmp, full).map_err(|e| {
     let _ = std::fs::remove_file(&tmp);
@@ -230,7 +230,7 @@ mod tests {
 
   #[test]
   fn write_atomic_replaces_and_cleans_up() {
-    let dir = std::env::temp_dir().join(format!("natino-atomic-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("maki-atomic-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let f = dir.join("note.md");
     std::fs::write(&f, "old text that is longer").unwrap();
@@ -243,7 +243,7 @@ mod tests {
   #[cfg(unix)]
   #[test]
   fn read_refuses_links_and_paths_out_of_the_folder() {
-    let base = std::env::temp_dir().join(format!("natino-link-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("maki-link-{}", std::process::id()));
     let root = base.join("vault");
     std::fs::create_dir_all(root.join("sub")).unwrap();
     std::fs::write(base.join("secret.txt"), "secret").unwrap();

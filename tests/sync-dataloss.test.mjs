@@ -233,7 +233,7 @@ const insertLine = (body, line, r) => {
 };
 
 const SKEWS = [0, -5 * MIN, 5 * MIN, -1, 3 * MIN, -60 * MIN, 24 * 60 * MIN, 1];
-const RUNS = Array.from({ length: Number(process.env.NATINO_FUZZ) || 8 }, (_, k) => [k + 1, SKEWS[k % SKEWS.length]]);
+const RUNS = Array.from({ length: Number(process.env.MAKI_FUZZ) || 8 }, (_, k) => [k + 1, SKEWS[k % SKEWS.length]]);
 for (const [seed, skew] of RUNS) {
   test(`fuzz seed ${seed}, other clock ${(skew / MIN).toFixed(2)} min: no line is lost`, async () => {
     const r = rng(seed * 7919);

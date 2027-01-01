@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Quick note</title>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: var(--surface); display: flex; flex-direction: column; border: 1px solid var(--line); box-sizing: border-box; border-radius: 8px; }
+  .qhead { display: flex; align-items: center; gap: 8px; height: 46px; flex: none; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); font: 400 12px/1 var(--ui); color: var(--ink-3); }
+  .qhead > span:first-child { font: 600 13px/1 var(--ui); color: var(--ink); }
+  .qhead span { flex: 1; }
+  .qhead kbd { font: 500 11px/18px var(--ui); height: 18px; padding: 0 5px; border-radius: 4px; color: var(--ink-3); background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); }
+  #qn { flex: 1; border: 0; outline: 0; resize: none; background: transparent; color: var(--doc-ink); caret-color: var(--accent); padding: 18px; font: 17px/1.5 var(--ui); }
+  #qn::placeholder { color: var(--ink-4); }
+  #qstate { color: var(--accent); }
+  .qtop { width: 28px; height: 28px; margin-left: 4px; border-radius: 4px; display: grid; place-items: center; color: var(--ink-4); cursor: pointer; }
+  .qtop svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .qtop:hover { background: rgba(var(--t), .07); color: var(--ink); }
+  .qtop[aria-pressed="true"] { color: var(--accent); }
+  .qtop[aria-pressed="true"] svg { fill: currentColor; fill-opacity: .18; }
+</style>
+</head>
+<body>
+<div class="qhead" data-tauri-drag-region><span data-tauri-drag-region>Quick capture <b id="qstate"></b></span><kbd>Ctrl</kbd><kbd>↵</kbd> save <kbd>Esc</kbd> hide<button id="qtop" class="qtop" title="Keep on top of other windows" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"/></svg></button></div>
+<textarea id="qn" spellcheck="true" placeholder="First line becomes the title…" autofocus></textarea>
+<script type="module" src="js/quick.js"></script>
+</body>
+</html>

@@ -1,0 +1,907 @@
+<title>Natino Desktop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+:root{
+  --ground:#EDEFF4;
+  --ground-2:#E4E7EE;
+  --win:#FFFFFF;
+  --chrome:#F2F4F8;
+  --side:#F4F6F9;
+  --sunk:#E8EBF1;
+  --surface:#FFFFFF;
+
+  --line:#E0E4EC;
+  --line-soft:#EBEEF3;
+  --line-strong:#D2D8E3;
+
+  --ink:#11141B;
+  --ink-2:#596074;
+  --ink-3:#8B93A4;
+  --ink-4:#AEB5C3;
+
+  --accent:#2F63E8;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#E7EEFE;
+  --accent-line:#C4D6FB;
+  --sel:#CFE0FF;
+  --green:#2E9E5B;
+  --amber:#C98511;
+  --red:#D6453C;
+  --mark:#FFE9A8;
+
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --read:"Newsreader","Iowan Old Style",Georgia,serif;
+  --mono:"IBM Plex Mono","SF Mono",ui-monospace,Menlo,monospace;
+
+  --r-win:12px;
+  --r-ctl:7px;
+  --shadow-win:0 0 0 .5px rgba(17,20,27,.14), 0 2px 4px rgba(17,20,27,.05), 0 18px 34px -12px rgba(17,20,27,.20), 0 52px 90px -30px rgba(17,20,27,.22);
+  --shadow-pop:0 0 0 .5px rgba(17,20,27,.12), 0 8px 18px -4px rgba(17,20,27,.16), 0 30px 60px -18px rgba(17,20,27,.28);
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--ground);
+  background-image:radial-gradient(120% 70% at 50% -10%, #F6F7FA 0%, var(--ground) 46%, var(--ground-2) 100%);
+  background-attachment:fixed;
+  color:var(--ink);
+  font:13px/1.55 var(--ui);
+  letter-spacing:-.006em;
+  -webkit-font-smoothing:antialiased;
+}
+.page{padding-inline:24px;padding-block:44px 72px;max-width:1340px;margin:0 auto;}
+svg{display:block;}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+
+.masthead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px 32px;margin-bottom:34px;}
+.mast-id{display:flex;align-items:center;gap:12px;}
+.glyph{
+  width:36px;height:36px;border-radius:9px;flex:none;
+  background:linear-gradient(180deg,#3D74F5,#234FD0);
+  box-shadow:0 0 0 .5px rgba(17,20,27,.16), 0 2px 5px rgba(35,79,208,.35), inset 0 1px 0 rgba(255,255,255,.4);
+  display:grid;place-items:center;
+}
+.wordmark{font-size:25px;font-weight:600;letter-spacing:-.024em;line-height:1.1;}
+.tagline{color:var(--ink-2);font-size:13px;margin-top:1px;}
+.mast-meta{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;}
+.meta-pill{
+  font:10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;
+  color:var(--ink-2);background:var(--win);border:1px solid var(--line);
+  border-radius:99px;padding:6px 10px;
+}
+.meta-pill.on{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft);}
+
+.frame-head{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;flex-wrap:wrap;}
+.frame-n{font:10.5px/1 var(--mono);color:var(--ink-4);letter-spacing:.06em;}
+.frame-t{font-size:15px;font-weight:600;letter-spacing:-.015em;margin:0;}
+.frame-d{color:var(--ink-2);font-size:12.5px;margin:0;}
+.stage{overflow-x:auto;overflow-y:hidden;padding-block:6px 8px;margin-bottom:56px;}
+.stage::-webkit-scrollbar{height:8px;}
+.stage::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:8px;}
+
+.win{
+  width:1180px;min-width:1180px;
+  background:var(--win);
+  border-radius:var(--r-win);
+  box-shadow:var(--shadow-win);
+  overflow:hidden;
+  position:relative;
+}
+.titlebar{
+  height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;
+  background:var(--chrome);
+  border-bottom:1px solid var(--line);
+  position:relative;
+}
+.lights{display:flex;gap:8px;align-items:center;flex:none;}
+.lights i{
+  width:12px;height:12px;border-radius:50%;display:block;
+  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.lights i:nth-child(1){background:#FF5F57;}
+.lights i:nth-child(2){background:#FEBC2E;}
+.lights i:nth-child(3){background:#28C840;}
+.tb-div{width:1px;height:20px;background:var(--line);flex:none;margin:0 2px;}
+.tb-title{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:13px;font-weight:590;letter-spacing:-.012em;
+  display:flex;align-items:center;gap:7px;white-space:nowrap;
+}
+.tb-title .sub{color:var(--ink-3);font-weight:400;}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
+
+.ibtn{
+  width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--ink-2);flex:none;cursor:pointer;
+}
+.ibtn:hover{background:rgba(17,20,27,.06);color:var(--ink);}
+.ibtn.on{background:var(--accent-soft);color:var(--accent);}
+.ibtn.warm{color:var(--amber);}
+.ibtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.ibtn svg.filled{fill:currentColor;stroke:none;}
+
+.seg{display:flex;background:var(--sunk);border-radius:var(--r-ctl);padding:2px;gap:2px;box-shadow:inset 0 0 0 .5px rgba(17,20,27,.07);}
+.seg button{
+  font-size:12px;font-weight:500;letter-spacing:-.005em;color:var(--ink-2);
+  padding:3px 12px;border-radius:5px;cursor:pointer;
+}
+.seg button.on{
+  background:var(--win);color:var(--ink);font-weight:590;
+  box-shadow:0 0 0 .5px rgba(17,20,27,.12), 0 1px 2.5px rgba(17,20,27,.14);
+}
+
+.body{display:grid;grid-template-columns:270px minmax(0,1fr) 238px;grid-template-rows:minmax(0,1fr);height:716px;}
+
+.side{
+  background:var(--side);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;
+}
+.search{position:relative;padding:12px 12px 9px;}
+.search svg{position:absolute;left:22px;top:20px;width:14px;height:14px;fill:none;stroke:var(--ink-3);stroke-width:1.9;stroke-linecap:round;}
+.search .field{
+  height:28px;border-radius:6px;background:var(--win);
+  box-shadow:inset 0 0 0 .5px rgba(17,20,27,.13), 0 1px 1.5px rgba(17,20,27,.05);
+  display:flex;align-items:center;padding:0 8px 0 28px;gap:6px;
+}
+.search .q{color:var(--ink);font-size:12.5px;flex:1;}
+.search .q em{font-style:normal;color:var(--ink-3);}
+kbd{
+  font:10px/1 var(--mono);color:var(--ink-3);background:var(--sunk);
+  border-radius:4px;padding:3px 5px;box-shadow:inset 0 0 0 .5px rgba(17,20,27,.09);
+}
+
+.scopes{display:flex;gap:2px;padding:0 10px 10px;}
+.scopes button{
+  flex:1;font-size:11.5px;font-weight:500;color:var(--ink-2);padding:4px 0;border-radius:5px;cursor:pointer;
+}
+.scopes button:hover{background:rgba(17,20,27,.05);}
+.scopes button.on{background:rgba(17,20,27,.075);color:var(--ink);font-weight:590;}
+
+.lst-label{
+  font:10px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-4);
+  padding:2px 18px 7px;display:flex;justify-content:space-between;
+}
+.rows{flex:1;min-height:0;overflow:hidden;padding:0 8px;display:flex;flex-direction:column;gap:1px;}
+.row{
+  padding:8px 10px;border-radius:7px;cursor:pointer;position:relative;flex:none;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;
+}
+.row:hover{background:rgba(17,20,27,.045);}
+.row .rt{
+  font-size:12.5px;font-weight:590;letter-spacing:-.01em;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.row .rd{font:10.5px/1 var(--mono);color:var(--ink-3);white-space:nowrap;align-self:center;}
+.row .rs{
+  grid-column:1/-1;font-size:11.5px;color:var(--ink-2);line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.row .rtags{grid-column:1/-1;display:flex;gap:5px;margin-top:3px;flex-wrap:wrap;}
+.tg{
+  font:10px/1 var(--mono);color:var(--ink-2);background:rgba(17,20,27,.055);
+  border-radius:4px;padding:3px 5px;white-space:nowrap;
+}
+.row .pin{width:11px;height:11px;stroke:var(--amber);fill:var(--amber);align-self:center;}
+
+.row.sel{background:var(--accent);}
+.row.sel .rt,.row.sel .rd,.row.sel .rs{color:var(--accent-ink);}
+.row.sel .rd,.row.sel .rs{opacity:.82;}
+.row.sel .tg{background:rgba(255,255,255,.22);color:#fff;}
+.row.sel .pin{stroke:#fff;fill:#fff;}
+
+.side-foot{
+  border-top:1px solid var(--line);padding:8px 10px;display:flex;align-items:center;gap:8px;
+}
+.sync{
+  display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2);
+  padding:4px 8px;border-radius:6px;cursor:pointer;
+}
+.sync:hover{background:rgba(17,20,27,.05);}
+.sync .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2.5px rgba(46,158,91,.18);flex:none;}
+.sync b{font-weight:590;color:var(--ink);}
+
+.editor{display:flex;flex-direction:column;min-width:0;background:var(--surface);}
+.tabs{
+  display:flex;align-items:stretch;gap:0;height:36px;
+  border-bottom:1px solid var(--line);background:var(--chrome);padding:0 6px;
+}
+.tab{
+  display:flex;align-items:center;gap:7px;padding:0 12px;font-size:12px;color:var(--ink-2);
+  border-right:1px solid var(--line-soft);cursor:pointer;max-width:230px;position:relative;
+}
+.tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tab .x{width:14px;height:14px;border-radius:3px;display:grid;place-items:center;color:var(--ink-4);flex:none;}
+.tab.on{background:var(--surface);color:var(--ink);font-weight:590;margin-bottom:-1px;border-bottom:1px solid var(--surface);}
+.tab.on::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--accent);}
+.tab .dirty{width:6px;height:6px;border-radius:50%;background:var(--ink-4);flex:none;}
+
+.etools{
+  display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line-soft);
+}
+.stats{font:10.5px/1 var(--mono);color:var(--ink-3);margin-left:auto;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
+
+.canvas{flex:1;min-height:0;overflow:hidden;position:relative;padding:38px 0 0;}
+.doc{max-width:63ch;margin:0 auto;padding-inline:32px;font-family:var(--read);color:#191D26;}
+.doc h1{
+  font-size:31px;font-weight:500;letter-spacing:-.02em;line-height:1.16;margin:0 0 10px;text-wrap:balance;
+}
+.doc .dmeta{
+  font:10.5px/1 var(--mono);color:var(--ink-3);letter-spacing:.03em;
+  display:flex;gap:10px;align-items:center;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--line-soft);
+}
+.doc .dmeta .tg{font-size:10px;}
+.doc h2{font-size:18px;font-weight:600;letter-spacing:-.014em;margin:26px 0 9px;}
+.doc p{font-size:16.5px;line-height:1.62;margin:0 0 15px;}
+.doc blockquote{
+  margin:0 0 16px;padding:2px 0 2px 16px;border-left:2px solid var(--accent-line);
+  font-style:italic;color:#3A4251;font-size:16px;line-height:1.55;
+}
+.doc code{font:13px/1 var(--mono);background:var(--sunk);border-radius:4px;padding:2px 5px;color:#2B3141;}
+.doc pre{
+  font:12.5px/1.65 var(--mono);background:#F7F8FB;border:1px solid var(--line);border-radius:8px;
+  padding:13px 15px;margin:0 0 17px;overflow-x:auto;color:#2B3141;
+}
+.doc pre .c{color:var(--ink-4);}
+.doc pre .k{color:#8A46C4;}
+.doc pre .s{color:#1F7A4D;}
+.doc .tasks{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-direction:column;gap:9px;}
+.doc .tasks li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.5;}
+.doc .box{
+  width:16px;height:16px;border-radius:4px;flex:none;margin-top:3px;
+  box-shadow:inset 0 0 0 1.2px var(--line-strong);background:var(--win);
+}
+.doc .box.done{background:var(--accent);box-shadow:none;display:grid;place-items:center;}
+.doc .box.done svg{width:10px;height:10px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.doc .tasks li.done{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--ink-4);}
+.wl{color:var(--accent);border-bottom:1px solid var(--accent-line);cursor:pointer;}
+.ht{color:var(--accent);font-family:var(--mono);font-size:13.5px;}
+.mk{background:var(--mark);border-radius:3px;padding:0 3px;}
+.selx{background:var(--sel);border-radius:2px;}
+.caret{
+  display:inline-block;width:1.6px;height:1.05em;background:var(--accent);vertical-align:-.16em;
+  margin-left:1px;animation:blink 1.15s steps(1,end) infinite;
+}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none;}}
+
+.fade{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,rgba(255,255,255,0),var(--surface));pointer-events:none;}
+
+.bubble{
+  position:absolute;left:214px;top:284px;z-index:4;
+  display:flex;align-items:center;gap:1px;padding:4px;
+  background:#22262F;border-radius:9px;box-shadow:var(--shadow-pop);
+}
+.bubble button{
+  min-width:27px;height:26px;padding:0 6px;border-radius:6px;color:#D6DAE4;font-size:12.5px;display:grid;place-items:center;cursor:pointer;
+}
+.bubble button:hover{background:rgba(255,255,255,.12);color:#fff;}
+.bubble button.on{background:var(--accent);color:#fff;}
+.bubble .bsep{width:1px;height:16px;background:rgba(255,255,255,.16);margin:0 4px;}
+.bubble svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.bubble::after{
+  content:"";position:absolute;left:26px;bottom:-5px;width:10px;height:10px;background:#22262F;transform:rotate(45deg);border-radius:2px;
+}
+
+.rail{border-left:1px solid var(--line);background:var(--side);overflow:hidden;display:flex;flex-direction:column;}
+.rail-sec{padding:14px 14px 4px;}
+.rail-sec + .rail-sec{border-top:1px solid var(--line-soft);}
+.rail h4{
+  font:10px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-4);
+  margin:0 0 9px;font-weight:400;
+}
+.olist{display:flex;flex-direction:column;gap:1px;}
+.olist a{
+  font-size:12px;color:var(--ink-2);text-decoration:none;padding:3px 6px;border-radius:5px;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;
+}
+.olist a:hover{background:rgba(17,20,27,.05);color:var(--ink);}
+.olist a.h2{padding-left:16px;font-size:11.5px;}
+.olist a.cur{color:var(--accent);font-weight:590;background:var(--accent-soft);}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.lk{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);padding:3px 6px;border-radius:5px;cursor:pointer;}
+.lk:hover{background:rgba(17,20,27,.05);color:var(--ink);}
+.lk svg{width:12px;height:12px;flex:none;fill:none;stroke:var(--ink-4);stroke-width:1.7;stroke-linecap:round;}
+.lk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kv{display:flex;justify-content:space-between;font-size:11.5px;padding:2.5px 0;color:var(--ink-2);}
+.kv b{font:11px/1.4 var(--mono);color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+
+.status{
+  height:26px;border-top:1px solid var(--line);background:var(--chrome);
+  display:flex;align-items:center;gap:14px;padding:0 14px;
+  font:10.5px/1 var(--mono);color:var(--ink-3);letter-spacing:.02em;font-variant-numeric:tabular-nums;
+}
+.status .sp{margin-left:auto;}
+
+.win.short .body{grid-template-rows:minmax(0,1fr);height:470px;}
+.dim{position:absolute;inset:48px 0 0;background:rgba(232,235,241,.62);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);z-index:5;}
+.pal{
+  position:absolute;left:50%;top:120px;transform:translateX(-50%);width:560px;z-index:6;
+  background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  border-radius:12px;box-shadow:var(--shadow-pop);overflow:hidden;
+}
+.pal-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line-soft);}
+.pal-in svg{width:17px;height:17px;fill:none;stroke:var(--ink-3);stroke-width:1.7;stroke-linecap:round;}
+.pal-in .t{font-size:16px;color:var(--ink);letter-spacing:-.01em;}
+.pal-grp{
+  font:10px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-4);padding:11px 16px 5px;
+}
+.pal-row{display:flex;align-items:center;gap:11px;padding:8px 12px;margin:0 6px;border-radius:7px;cursor:pointer;}
+.pal-row:hover{background:rgba(17,20,27,.045);}
+.pal-row .pi{width:22px;height:22px;border-radius:5px;background:var(--sunk);display:grid;place-items:center;flex:none;}
+.pal-row .pi svg{width:13px;height:13px;fill:none;stroke:var(--ink-2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.pal-row .pt{font-size:13px;font-weight:500;color:var(--ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pal-row .ps{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pal-row .pk{margin-left:auto;display:flex;gap:3px;flex:none;}
+.pal-row.on{background:var(--accent);}
+.pal-row.on .pt,.pal-row.on .ps{color:#fff;}
+.pal-row.on .ps{opacity:.8;}
+.pal-row.on .pi{background:rgba(255,255,255,.22);}
+.pal-row.on .pi svg{stroke:#fff;}
+.pal-row.on kbd{background:rgba(255,255,255,.22);color:#fff;box-shadow:none;}
+.pal-foot{
+  display:flex;gap:14px;align-items:center;padding:9px 16px;border-top:1px solid var(--line-soft);
+  background:rgba(240,242,246,.7);font-size:11px;color:var(--ink-3);
+}
+.pal-foot span{display:flex;gap:4px;align-items:center;}
+
+.win.focus .body{display:block;height:520px;}
+.focusbar{
+  position:absolute;top:48px;left:0;right:0;height:38px;display:flex;align-items:center;justify-content:center;gap:14px;
+  font:10.5px/1 var(--mono);color:var(--ink-4);letter-spacing:.04em;
+}
+.focus .canvas{padding-top:74px;}
+.focus .doc{max-width:60ch;}
+.prog{width:120px;height:3px;border-radius:2px;background:var(--sunk);overflow:hidden;}
+.prog i{display:block;height:100%;width:44%;background:var(--accent);border-radius:2px;}
+
+.sheet{
+  background:var(--win);border-radius:12px;box-shadow:0 0 0 .5px rgba(17,20,27,.12), 0 10px 26px -12px rgba(17,20,27,.16);
+  padding:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:30px 34px;
+}
+.sh h3{
+  font:10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4);
+  margin:0 0 14px;font-weight:400;padding-bottom:9px;border-bottom:1px solid var(--line-soft);
+}
+.swatches{display:flex;flex-direction:column;gap:7px;}
+.sw{display:flex;align-items:center;gap:10px;}
+.sw i{width:26px;height:26px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 .5px rgba(17,20,27,.14);}
+.sw .n{font-size:12px;font-weight:500;}
+.sw .h{font:10.5px/1 var(--mono);color:var(--ink-3);margin-left:auto;text-transform:uppercase;}
+.spec{display:flex;flex-direction:column;gap:13px;}
+.spec .lab{font:10px/1 var(--mono);color:var(--ink-4);letter-spacing:.05em;margin-bottom:3px;}
+.ctl-grid{display:flex;flex-direction:column;gap:14px;}
+.ctl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.btn{
+  font-size:12.5px;font-weight:500;padding:5px 13px;border-radius:6px;cursor:pointer;
+  background:var(--win);color:var(--ink);box-shadow:inset 0 0 0 .5px rgba(17,20,27,.16), 0 1px 1.5px rgba(17,20,27,.06);
+}
+.btn:hover{background:#FAFBFD;}
+.btn.pri{background:var(--accent);color:#fff;box-shadow:inset 0 0 0 .5px rgba(24,60,160,.5), 0 1px 2px rgba(47,99,232,.35);}
+.btn.pri:hover{background:#2A5AD6;}
+.btn.dgr{color:var(--red);}
+.switch{width:38px;height:22px;border-radius:99px;background:var(--green);position:relative;flex:none;box-shadow:inset 0 0 0 .5px rgba(17,20,27,.1);}
+.switch i{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2.5px rgba(17,20,27,.3);}
+.switch.off{background:var(--sunk);}
+.switch.off i{right:auto;left:2px;}
+
+.note{
+  margin-top:34px;padding-top:18px;border-top:1px solid var(--line);
+  color:var(--ink-3);font-size:12px;display:flex;gap:8px 20px;flex-wrap:wrap;
+}
+
+@media (max-width:760px){
+  .page{padding-block:30px 48px;}
+  .masthead{gap:14px;}
+  .mast-meta{margin-left:0;}
+  .sheet{padding:18px;}
+}
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="mast-id">
+      <div class="glyph">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 4h9l5 5v11H5z"></path><path d="M14 4v5h5"></path><path d="M9 13h6M9 16.5h4"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="wordmark">Natino</div>
+        <div class="tagline">Local-first markdown notes, drawn as a native desktop app.</div>
+      </div>
+    </div>
+    <div class="mast-meta">
+      <span class="meta-pill on">Light</span>
+      <span class="meta-pill">Desktop 1180&times;764</span>
+      <span class="meta-pill">Visual prototype</span>
+    </div>
+  </header>
+
+  <div class="frame-head">
+    <span class="frame-n">01</span>
+    <h2 class="frame-t">Workspace</h2>
+    <p class="frame-d">Sidebar, live-preview editor, inspector rail — the default three-column state.</p>
+  </div>
+
+  <div class="stage">
+  <div class="win">
+
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="tb-div"></div>
+      <button class="ibtn on" title="Hide sidebar">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M9.5 4v16"></path></svg>
+      </button>
+      <button class="ibtn" title="New note">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
+      </button>
+
+      <div class="tb-title">Live preview — block model <span class="sub">· Vault</span></div>
+
+      <div class="tb-right">
+        <div class="seg">
+          <button class="on">Live</button>
+          <button>Source</button>
+        </div>
+        <div class="tb-div"></div>
+        <button class="ibtn warm" title="Unpin note">
+          <svg class="filled" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .85-4.35 4.2 1.03 5.95L12 16.9l-5.28 2.8 1.03-5.95L3.4 9.55l6-.85z"></path></svg>
+        </button>
+        <button class="ibtn on" title="Hide inspector">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M15 4v16"></path></svg>
+        </button>
+        <button class="ibtn" title="Move to trash">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l.8 12.2h9.4L17.5 7"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="body">
+
+      <aside class="side">
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M19.5 19.5l-3.6-3.6"></path></svg>
+          <div class="field">
+            <span class="q">tag:arch <em>index</em></span>
+            <kbd>/</kbd>
+          </div>
+        </div>
+
+        <div class="scopes">
+          <button class="on">All</button>
+          <button>Pinned</button>
+          <button>Tags</button>
+          <button>Trash</button>
+        </div>
+
+        <div class="lst-label"><span>12 results</span><span>Recent</span></div>
+
+        <div class="rows">
+          <div class="row sel">
+            <div class="rt">Live preview — block model</div>
+            <div class="rd">4:12 PM</div>
+            <div class="rs">One <code>div.blk</code> per source block. The block holding the caret shows raw markdown; every other block renders.</div>
+            <div class="rtags"><span class="tg">#arch</span><span class="tg">#editor</span></div>
+          </div>
+
+          <div class="row">
+            <div class="rt">Search index — posting sets</div>
+            <svg class="pin" viewBox="0 0 24 24" stroke-width="1.5"><path d="M12 3.2l2.6 5.5 6 .85-4.35 4.2 1.03 5.95L12 16.9l-5.28 2.8 1.03-5.95L3.4 9.55l6-.85z"></path></svg>
+            <div class="rs">Inverted index, token → Set(id). Prefix queries binary-search the sorted token array; intersection walks the smallest set first.</div>
+            <div class="rtags"><span class="tg">#arch</span><span class="tg">#perf</span></div>
+          </div>
+
+          <div class="row">
+            <div class="rt">Weekly review — Sep 22</div>
+            <div class="rd">11:04 AM</div>
+            <div class="rs">Shipped the block editor. Still owe Dana the sync write-up. Three things to cut next week.</div>
+            <div class="rtags"><span class="tg">#review</span></div>
+          </div>
+
+          <div class="row">
+            <div class="rt">Firestore rules — draft 3</div>
+            <div class="rd">Yesterday</div>
+            <div class="rs">Docs live at users/{uid}/notes/{id}. Last-write-wins on <code>updated</code>. Needs the emulator suite green before deploy.</div>
+            <div class="rtags"><span class="tg">#sync</span></div>
+          </div>
+
+          <div class="row">
+            <div class="rt">Interview — design engineer</div>
+            <div class="rd">Sat</div>
+            <div class="rs">Ask them to make a list virtualize. Watch whether they reach for the measurement first or the abstraction first.</div>
+            <div class="rtags"><span class="tg">#hiring</span></div>
+          </div>
+
+          <div class="row">
+            <div class="rt">Lisbon — Oct 4 to 11</div>
+            <div class="rd">Sep 18</div>
+            <div class="rs">Flight lands 06:40. Pastéis place in Belém opens at eight, go before the queue.</div>
+            <div class="rtags"><span class="tg">#travel</span></div>
+          </div>
+
+          <div class="row">
+            <div class="rt">Descaling the kettle</div>
+            <div class="rd">Sep 16</div>
+            <div class="rs">Half vinegar, half water. Boil, leave an hour, rinse three times or the tea tastes like a chip shop.</div>
+          </div>
+        </div>
+
+        <div class="side-foot">
+          <button class="sync"><span class="dot"></span><b>Synced</b> · 2 min ago</button>
+          <button class="ibtn" style="margin-left:auto" title="Appearance">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5v17" ></path><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor" stroke="none"></path></svg>
+          </button>
+          <button class="ibtn" title="Settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.8v2.4M12 18.8v2.4M4.5 12H2.1M21.9 12h-2.4M6.7 6.7L5 5M19 19l-1.7-1.7M17.3 6.7L19 5M5 19l1.7-1.7"></path></svg>
+          </button>
+        </div>
+      </aside>
+
+      <section class="editor">
+        <div class="tabs">
+          <div class="tab on"><span>Live preview — block model</span><span class="x">&#10005;</span></div>
+          <div class="tab"><span class="dirty"></span><span>Search index — posting sets</span><span class="x">&#10005;</span></div>
+          <div class="tab"><span>Weekly review — Sep 22</span><span class="x">&#10005;</span></div>
+        </div>
+
+        <div class="etools">
+          <button class="ibtn" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4.5 11.5 9 16"></path><path d="M4.5 11.5h9.5a5.5 5.5 0 010 11H11"></path></svg></button>
+          <button class="ibtn" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 7l4.5 4.5L15 16"></path><path d="M19.5 11.5H10a5.5 5.5 0 000 11h3"></path></svg></button>
+          <div class="tb-div"></div>
+          <button class="ibtn" title="Insert wiki link"><svg viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 006 .5l2.5-2.5a4.2 4.2 0 00-6-6L11.8 6.7"></path><path d="M13.5 10.5a4 4 0 00-6-.5L5 12.5a4.2 4.2 0 006 6l1.2-1.2"></path></svg></button>
+          <button class="ibtn" title="Insert tag"><svg viewBox="0 0 24 24"><path d="M10 4L8 20M16 4l-2 16M4.5 9h15M3.5 15h15"></path></svg></button>
+          <button class="ibtn" title="Insert task"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"></rect><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></button>
+          <span class="stats">1,284 words · 6 min · saved 4:12 PM</span>
+        </div>
+
+        <div class="canvas">
+          <div class="bubble">
+            <button class="on"><b>B</b></button>
+            <button><i>I</i></button>
+            <button><s>S</s></button>
+            <button><svg viewBox="0 0 24 24"><path d="M9 7.5L4.5 12 9 16.5M15 7.5L19.5 12 15 16.5"></path></svg></button>
+            <button><svg viewBox="0 0 24 24"><path d="M5 13.5h14v5H5z" fill="currentColor" stroke="none" opacity=".55"></path><path d="M7 5.5h10v5H7z"></path></svg></button>
+            <span class="bsep"></span>
+            <button>H1</button>
+            <button>H2</button>
+            <button><svg viewBox="0 0 24 24"><path d="M9 6H4v6h5zM20 6h-5v6h5"></path><path d="M9 12c0 4-2 5-5 6M20 12c0 4-2 5-5 6"></path></svg></button>
+            <span class="bsep"></span>
+            <button><svg viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 006 .5l2.5-2.5a4.2 4.2 0 00-6-6L11.8 6.7"></path><path d="M13.5 10.5a4 4 0 00-6-.5L5 12.5a4.2 4.2 0 006 6l1.2-1.2"></path></svg></button>
+          </div>
+
+          <article class="doc">
+            <h1>Live preview — block model</h1>
+            <div class="dmeta">
+              <span>Edited today 4:12 PM</span>
+              <span>·</span>
+              <span class="tg">#arch</span>
+              <span class="tg">#editor</span>
+            </div>
+
+            <p>The editor keeps one <code>div.blk</code> for every block in the source. Whichever block holds the caret drops to raw markdown; all its neighbours stay rendered. Nothing below the UI layer knows live preview exists — the hidden textarea is still the only source of truth.</p>
+
+            <h2>Why blocks and not a document</h2>
+            <blockquote>A whole-document re-render costs 40&nbsp;ms on a long note. A block re-render costs nothing you can measure, and the caret never moves.</blockquote>
+
+            <p>Fences and tables group into a single block; everything else is <span class="selx">one line, one block</span>. Enter, Backspace, Delete, Tab and paste are all handled by hand so block boundaries stay ours rather than the browser's.</p>
+
+            <pre><span class="c">// js/live.js — the whole idea, in four lines</span>
+<span class="k">for</span> (<span class="k">const</span> blk <span class="k">of</span> blocks) {
+  blk.classList.toggle(<span class="s">'raw'</span>, blk === caretBlock);
+}</pre>
+
+            <h2>Open questions</h2>
+            <ul class="tasks">
+              <li class="done"><span class="box done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Map rendered caret offset back to raw, plus the prefix length</span></li>
+              <li class="done"><span class="box done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Adopt the block on <code>beforeinput</code> so the first keystroke isn't lost</span></li>
+              <li><span class="box"></span><span>Decide what a table does when the caret enters it<span class="caret"></span></span></li>
+            </ul>
+
+            <p>Measurements and the index design live in <span class="wl">[[Search index — posting sets]]</span>, and anything <span class="mk">worth re-measuring after this lands</span> is filed under <span class="ht">#perf</span>.</p>
+          </article>
+          <div class="fade"></div>
+        </div>
+      </section>
+
+      <aside class="rail">
+        <div class="rail-sec">
+          <h4>Outline</h4>
+          <div class="olist">
+            <a>Live preview — block model</a>
+            <a class="h2 cur">Why blocks and not a document</a>
+            <a class="h2">Open questions</a>
+          </div>
+        </div>
+
+        <div class="rail-sec">
+          <h4>Tags</h4>
+          <div class="chips"><span class="tg">#arch</span><span class="tg">#editor</span><span class="tg">#perf</span></div>
+        </div>
+
+        <div class="rail-sec">
+          <h4>Links out</h4>
+          <div class="olist">
+            <div class="lk"><svg viewBox="0 0 24 24"><path d="M7 12h10M13 8l4 4-4 4"></path></svg><span>Search index — posting sets</span></div>
+          </div>
+        </div>
+
+        <div class="rail-sec">
+          <h4>Backlinks · 3</h4>
+          <div class="olist">
+            <div class="lk"><svg viewBox="0 0 24 24"><path d="M17 12H7M11 8l-4 4 4 4"></path></svg><span>Editor shell — panes</span></div>
+            <div class="lk"><svg viewBox="0 0 24 24"><path d="M17 12H7M11 8l-4 4 4 4"></path></svg><span>Weekly review — Sep 22</span></div>
+            <div class="lk"><svg viewBox="0 0 24 24"><path d="M17 12H7M11 8l-4 4 4 4"></path></svg><span>Roadmap — Q4</span></div>
+          </div>
+        </div>
+
+        <div class="rail-sec">
+          <h4>Note</h4>
+          <div class="kv"><span>Created</span><b>12 Sep</b></div>
+          <div class="kv"><span>Words</span><b>1,284</b></div>
+          <div class="kv"><span>Blocks</span><b>31</b></div>
+          <div class="kv"><span>Revision</span><b>17</b></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="status">
+      <span>5,003 notes indexed</span>
+      <span>·</span>
+      <span>search 7.5 ms</span>
+      <span>·</span>
+      <span>repaint 3.3 ms</span>
+      <span class="sp">Live preview · Markdown · UTF-8</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="frame-head">
+    <span class="frame-n">02</span>
+    <h2 class="frame-t">Command palette</h2>
+    <p class="frame-d">One field for jumping to notes and running commands. Opens on <kbd>⌘</kbd><kbd>K</kbd>.</p>
+  </div>
+
+  <div class="stage">
+  <div class="win short">
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="tb-div"></div>
+      <button class="ibtn on"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M9.5 4v16"></path></svg></button>
+      <button class="ibtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></button>
+      <div class="tb-title">Live preview — block model <span class="sub">· Vault</span></div>
+      <div class="tb-right">
+        <div class="seg"><button class="on">Live</button><button>Source</button></div>
+      </div>
+    </div>
+
+    <div class="dim"></div>
+
+    <div class="pal">
+      <div class="pal-in">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M19.5 19.5l-3.6-3.6"></path></svg>
+        <span class="t">index<span class="caret"></span></span>
+        <kbd style="margin-left:auto">esc</kbd>
+      </div>
+
+      <div class="pal-grp">Notes</div>
+      <div class="pal-row on">
+        <span class="pi"><svg viewBox="0 0 24 24"><path d="M6 4h8l4 4v12H6z"></path><path d="M14 4v4h4"></path></svg></span>
+        <span class="pt">Search <b>index</b> — posting sets</span>
+        <span class="ps">#arch · 11:04 AM</span>
+        <span class="pk"><kbd>↵</kbd></span>
+      </div>
+      <div class="pal-row">
+        <span class="pi"><svg viewBox="0 0 24 24"><path d="M6 4h8l4 4v12H6z"></path><path d="M14 4v4h4"></path></svg></span>
+        <span class="pt">Rebuilding the <b>index</b> on import</span>
+        <span class="ps">#sync · Yesterday</span>
+      </div>
+
+      <div class="pal-grp">Commands</div>
+      <div class="pal-row">
+        <span class="pi"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h9"></path></svg></span>
+        <span class="pt">Rebuild search index</span>
+        <span class="ps">5,003 notes · ~1.2 s</span>
+      </div>
+      <div class="pal-row">
+        <span class="pi"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"></path></svg></span>
+        <span class="pt">Export vault as Markdown</span>
+        <span class="ps">.zip of plain .md files</span>
+        <span class="pk"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>E</kbd></span>
+      </div>
+      <div class="pal-row">
+        <span class="pi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></span>
+        <span class="pt">Generate 100 test notes</span>
+        <span class="ps">For search and scroll testing</span>
+      </div>
+
+      <div class="pal-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+        <span><kbd>↵</kbd> open</span>
+        <span><kbd>⌘</kbd><kbd>↵</kbd> open in new tab</span>
+        <span style="margin-left:auto">7.5 ms</span>
+      </div>
+    </div>
+
+    <div class="body">
+      <aside class="side">
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M19.5 19.5l-3.6-3.6"></path></svg>
+          <div class="field"><span class="q"><em>Search notes…</em></span><kbd>/</kbd></div>
+        </div>
+        <div class="scopes"><button class="on">All</button><button>Pinned</button><button>Tags</button><button>Trash</button></div>
+        <div class="lst-label"><span>5,003 notes</span><span>Recent</span></div>
+        <div class="rows">
+          <div class="row"><div class="rt">Live preview — block model</div><div class="rd">4:12 PM</div><div class="rs">One div.blk per source block.</div></div>
+          <div class="row"><div class="rt">Search index — posting sets</div><div class="rd">11:04 AM</div><div class="rs">Inverted index, token → Set(id).</div></div>
+          <div class="row"><div class="rt">Weekly review — Sep 22</div><div class="rd">11:04 AM</div><div class="rs">Shipped the block editor.</div></div>
+        </div>
+      </aside>
+      <section class="editor">
+        <div class="tabs">
+          <div class="tab on"><span>Live preview — block model</span><span class="x">&#10005;</span></div>
+          <div class="tab"><span class="dirty"></span><span>Search index — posting sets</span><span class="x">&#10005;</span></div>
+        </div>
+        <div class="canvas" style="padding-top:30px">
+          <article class="doc">
+            <h1>Live preview — block model</h1>
+            <div class="dmeta"><span>Edited today 4:12 PM</span><span>·</span><span class="tg">#arch</span></div>
+            <p>The editor keeps one <code>div.blk</code> for every block in the source. Whichever block holds the caret drops to raw markdown; all its neighbours stay rendered.</p>
+            <p>Fences and tables group into a single block; everything else is one line, one block.</p>
+          </article>
+          <div class="fade"></div>
+        </div>
+      </section>
+      <aside class="rail">
+        <div class="rail-sec"><h4>Outline</h4>
+          <div class="olist"><a>Live preview — block model</a><a class="h2">Why blocks and not a document</a></div>
+        </div>
+        <div class="rail-sec"><h4>Tags</h4><div class="chips"><span class="tg">#arch</span><span class="tg">#editor</span></div></div>
+      </aside>
+    </div>
+
+    <div class="status">
+      <span>5,003 notes indexed</span><span>·</span><span>search 7.5 ms</span>
+      <span class="sp">Live preview · Markdown · UTF-8</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="frame-head">
+    <span class="frame-n">03</span>
+    <h2 class="frame-t">Focus</h2>
+    <p class="frame-d">Chrome drops away, the measure narrows to 60 characters, and only the sentence you're writing stays black.</p>
+  </div>
+
+  <div class="stage">
+  <div class="win focus">
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="tb-div"></div>
+      <div class="tb-title" style="color:var(--ink-3);font-weight:400">Weekly review — Sep 22</div>
+      <div class="tb-right">
+        <button class="ibtn on" title="Leave focus">
+          <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="focusbar">
+      <span>412 words</span>
+      <div class="prog"><i></i></div>
+      <span>session 00:18:40</span>
+    </div>
+
+    <div class="body">
+      <div class="canvas">
+        <article class="doc">
+          <h1>Weekly review — Sep 22</h1>
+          <div class="dmeta"><span>Started 08:40</span><span>·</span><span class="tg">#review</span></div>
+          <p style="color:var(--ink-3)">Shipped the block editor on Wednesday, two days after I said I would, which is the closest I have come to an estimate holding all quarter.</p>
+          <p style="color:var(--ink-3)">The part that took the time was not the rendering. It was deciding what a caret means when the thing under it is no longer the thing you typed.</p>
+          <p>Next week I cut three things: the second theme, the graph view, and the plugin hook nobody has asked for.<span class="caret"></span></p>
+          <p style="color:var(--ink-4)">Still owe Dana the sync write-up.</p>
+        </article>
+        <div class="fade"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="frame-head">
+    <span class="frame-n">04</span>
+    <h2 class="frame-t">Surfaces, type and controls</h2>
+    <p class="frame-d">Everything the three frames are built from.</p>
+  </div>
+
+  <div class="sheet">
+    <div class="sh">
+      <h3>Surfaces &amp; ink</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#EDEFF4"></i><span class="n">Ground</span><span class="h">#EDEFF4</span></div>
+        <div class="sw"><i style="background:#FFFFFF"></i><span class="n">Canvas</span><span class="h">#FFFFFF</span></div>
+        <div class="sw"><i style="background:#F4F6F9"></i><span class="n">Sidebar</span><span class="h">#F4F6F9</span></div>
+        <div class="sw"><i style="background:#E8EBF1"></i><span class="n">Sunk</span><span class="h">#E8EBF1</span></div>
+        <div class="sw"><i style="background:#E0E4EC"></i><span class="n">Hairline</span><span class="h">#E0E4EC</span></div>
+        <div class="sw"><i style="background:#11141B"></i><span class="n">Ink</span><span class="h">#11141B</span></div>
+        <div class="sw"><i style="background:#596074"></i><span class="n">Ink 2</span><span class="h">#596074</span></div>
+        <div class="sw"><i style="background:#8B93A4"></i><span class="n">Ink 3</span><span class="h">#8B93A4</span></div>
+      </div>
+    </div>
+
+    <div class="sh">
+      <h3>Accent &amp; state</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#2F63E8"></i><span class="n">Accent</span><span class="h">#2F63E8</span></div>
+        <div class="sw"><i style="background:#CFE0FF"></i><span class="n">Selection</span><span class="h">#CFE0FF</span></div>
+        <div class="sw"><i style="background:#E7EEFE"></i><span class="n">Accent soft</span><span class="h">#E7EEFE</span></div>
+        <div class="sw"><i style="background:#2E9E5B"></i><span class="n">Synced</span><span class="h">#2E9E5B</span></div>
+        <div class="sw"><i style="background:#C98511"></i><span class="n">Pinned</span><span class="h">#C98511</span></div>
+        <div class="sw"><i style="background:#D6453C"></i><span class="n">Destructive</span><span class="h">#D6453C</span></div>
+        <div class="sw"><i style="background:#FFE9A8"></i><span class="n">Highlight</span><span class="h">#FFE9A8</span></div>
+      </div>
+      <p style="font-size:11.5px;color:var(--ink-2);margin:14px 0 0;line-height:1.5">
+        The accent is spent in three places only: the selected row, the active tab, and links. Green, amber and red carry state and never stand in for it.
+      </p>
+    </div>
+
+    <div class="sh">
+      <h3>Type</h3>
+      <div class="spec">
+        <div>
+          <div class="lab">NEWSREADER 31 / 500 — NOTE TITLE</div>
+          <div style="font-family:var(--read);font-size:29px;font-weight:500;letter-spacing:-.02em;line-height:1.15">Live preview</div>
+        </div>
+        <div>
+          <div class="lab">NEWSREADER 16.5 / 400 — NOTE BODY</div>
+          <div style="font-family:var(--read);font-size:16.5px;line-height:1.6">One block per source line, and the caret decides which one shows its markdown.</div>
+        </div>
+        <div>
+          <div class="lab">SF PRO 13 / 590 — INTERFACE</div>
+          <div style="font-size:13px;font-weight:590;letter-spacing:-.012em">Search index — posting sets</div>
+        </div>
+        <div>
+          <div class="lab">IBM PLEX MONO 10.5 — DATA &amp; LABELS</div>
+          <div style="font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;color:var(--ink-2)">5,003 NOTES · SEARCH 7.5 MS · 4:12 PM</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sh">
+      <h3>Controls</h3>
+      <div class="ctl-grid">
+        <div class="ctl-row">
+          <button class="btn pri">New note</button>
+          <button class="btn">Export</button>
+          <button class="btn dgr">Move to trash</button>
+        </div>
+        <div class="ctl-row">
+          <div class="seg"><button class="on">Live</button><button>Source</button></div>
+          <div class="switch"><i></i></div>
+          <div class="switch off"><i></i></div>
+        </div>
+        <div class="ctl-row">
+          <span class="tg">#arch</span><span class="tg">#perf</span><span class="tg">#review</span>
+          <kbd>⌘</kbd><kbd>K</kbd><kbd>/</kbd>
+        </div>
+        <div class="ctl-row">
+          <button class="ibtn on"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M9.5 4v16"></path></svg></button>
+          <button class="ibtn warm"><svg class="filled" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .85-4.35 4.2 1.03 5.95L12 16.9l-5.28 2.8 1.03-5.95L3.4 9.55l6-.85z"></path></svg></button>
+          <button class="ibtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l.8 12.2h9.4L17.5 7"></path></svg></button>
+          <button class="sync" style="box-shadow:inset 0 0 0 .5px var(--line-strong)"><span class="dot"></span><b>Synced</b> · 2 min ago</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">
+    <span>Light theme · desktop only · nothing here is wired up</span>
+    <span>·</span>
+    <span>Window 1180 × 764 · sidebar 270 · rail 238 · measure 63ch</span>
+  </p>
+
+</div>

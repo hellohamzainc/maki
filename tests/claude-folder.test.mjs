@@ -1,0 +1,186 @@
+import { register } from 'node:module';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+register('./fakes/hooks.mjs', { parentURL: import.meta.url, data: { real: ['crypto'] } });
+const mem = new Map();
+globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k,v) => mem.set(k,v), removeItem: k => mem.delete(k) };
+globalThis.window = {};
+globalThis.addEventListener = () => {};
+const store = await import('../js/store.js');
+const vault = await import('../js/crypto.js');
+const disk = await import('./fakes/idb.mjs');
+const { ClaudeFolder } = await import('../js/claude-folder.js');
+const { hasConflict } = await import('../js/merge.js');
+
+const files = new Map();
+let data, share, a, b, privateNote, available, actions;
+const io = async (act, id, {path, expected, text} = {}) => {
+  if (act === 'forget' || act === 'close') return;
+  if (!available) throw Error('unavailable');
+  if (act === 'pick' || act === 'resume') return 'device:dir';
+  if (act === 'scan') return [...files.keys()];
+  if (act === 'read') return files.get(path);
+  if (act !== 'change') throw Error('unknown');
+  assert.equal(files.get(path) ?? null, expected);
+  actions.push({path, text});
+  if (text == null) files.delete(path); else files.set(path, text);
+};
+const db = { read: async () => structuredClone(data), write: async s => { data = structuredClone(s); } };
+const start = () => new ClaudeFolder(io, db);
+const file = n => share.state.rows.find(r => r.id === n.id).path;
+beforeEach(async () => {
+  store.clear(); disk.rows.clear(); mem.clear(); files.clear(); data = null; actions = []; available = true;
+  privateNote = store.create({folder:'Personal',body:'# Alpha\nprivate sentinel'});
+  store.create({folder:'Work/Child', body:'# Another private sentinel'});
+  a = store.create({folder:'Work',body:'# Alpha\nfirst\nsecond\nthird'});
+  b = store.create({folder:'Work',body:'# Beta'});
+  const trash = store.create({folder:'Work',body:'trash sentinel'});
+  store.remove(trash.id);
+  share = start();
+  await share.enable('Work');
+  assert.equal(share.error, '');
+});
+test('scoped by exact folder even for equal titles, trash and nested folders', async () => {
+  assert.equal(files.size, 2);
+  assert.doesNotMatch(JSON.stringify([actions,data]), /sentinel|Personal/);
+  store.update(privateNote.id,{body:'second private sentinel'});
+  await share.tick();
+  assert.doesNotMatch(JSON.stringify([actions,data]), /sentinel/);
+  await share.disable(false);
+  assert.equal(files.size, 2);
+  assert.equal(data, null);
+  assert.equal(store.live().length, 4);
+});
+test('both directions, clean merge, overlapping edit, restart without duplicate', async () => {
+  const p = file(a);
+  store.update(a.id,{body:a.body + '\nfourth'});
+  await share.tick();
+  assert.match(files.get(p),/fourth/);
+  files.set(p,files.get(p).replace('second','from disk'));
+  await share.tick();
+  assert.match(a.body,/from disk/);
+  files.set(p,files.get(p).replace('first','from file'));
+  store.update(a.id,{body:a.body.replace('fourth','from app')});
+  await share.tick();
+  assert.match(a.body,/from file/); assert.match(a.body,/from app/);
+  assert.ok(!hasConflict(a.body));
+  files.set(p,files.get(p).replace('third','file version'));
+  store.update(a.id,{body:a.body.replace('third','app version')});
+  share = start(); await share.resume();
+  assert.ok(hasConflict(a.body));
+  assert.match(a.body,/file version/); assert.match(a.body,/app version/);
+  assert.equal(files.get(p),a.body + '\n');
+  assert.equal(store.live().length,4);
+  assert.equal(files.size,2);
+});
+test('move out removes the copy without publishing subsequent private text', async () => {
+  const p = file(a);
+  store.update(a.id,{folder:'Personal',body:'private sentinel'});
+  await share.tick();
+  assert.ok(!files.has(p)); assert.ok(!a.deleted);
+  assert.doesNotMatch(JSON.stringify([actions,data]), /sentinel/);
+  await share.disable(true);
+  assert.equal(files.size,0);
+  assert.equal(store.live().length,4);
+});
+test('one missing copy, unavailable folder, restart and unexpected files pause without deleting notes', async () => {
+  const p = file(a), text = files.get(p);
+  files.delete(p); await share.tick();
+  assert.match(share.error,/missing/);
+  share = start(); await share.resume();
+  assert.match(share.error,/missing/);
+  files.set(p,text); available = false; await share.resume();
+  assert.match(share.error,/unavailable/);
+  available = true; files.set('other.md','private sentinel'); await share.resume();
+  assert.match(share.error,/Unrecognized/);
+  assert.equal(store.live().length,4);
+  assert.ok(!a.deleted && !b.deleted);
+});
+test('lock revokes immediately, saves disk edits, removes managed files, then recreates on unlock', async () => {
+  const p = file(a);
+  files.set(p,'# Edited before lock\n');
+  const locked = share.suspend();
+  assert.ok(!share.available());
+  await locked;
+  assert.equal(a.body,'# Edited before lock');
+  assert.equal(files.size,0);
+  await share.resume();
+  assert.equal(files.size,2);
+  assert.ok(share.available());
+  assert.equal(store.live().length,4);
+});
+test('disk failure leaves copies in place, no note is trashed', async () => {
+  files.set(file(a),'# Pending');
+  disk.faults.put = 1;
+  await share.suspend();
+  assert.equal(files.size,2);
+  assert.match(share.error,/readable copies/);
+  assert.ok(!a.deleted);
+  await store.flush();
+});
+test('owner changes revoke access', async () => {
+  localStorage.setItem('npplus.sync-owner','someone-else');
+  assert.ok(!share.available());
+  await share.tick();
+  assert.match(share.error,/Account/);
+});
+test('real vault protects the separate sync record and allows restoring after unlock',async () => {
+  await share.disable(true);
+  const pass = 'test notes only for this simulated vault';
+  await vault.setup(pass);
+  share = new ClaudeFolder(io);
+  await share.enable('Work');
+  const saved = disk.meta.get('claude-folder-v1');
+  assert.ok(vault.isEnvelope(saved));
+  assert.doesNotMatch(saved,/Alpha|Work|private sentinel/);
+  await share.suspend();
+  vault.lock();
+  assert.equal(files.size,0);
+  assert.ok(!share.available());
+  await vault.unlock(pass);
+  await share.resume();
+  assert.equal(files.size,2);
+});
+
+const { answer, activity } = await import('../js/claude-read.js');
+test('list, search, read and audit are scoped. Write tools and arbitrary paths never get to disk',async () => {
+  disk.meta.clear();
+  const ask = (name,args={}) => answer(share,{name,args});
+  await assert.rejects(ask('list_notes'));
+  share.reading = true;
+  const list = await ask('list_notes');
+  assert.equal(list.notes.length,2);
+  const hits = await ask('search_notes',{query:'FIRST'});
+  assert.equal(hits.notes.length,1);
+  assert.deepEqual((await ask('search_notes',{query:'private sentinel'})).notes,[]);
+  const read = await ask('read_note',{id:hits.notes[0].id});
+  assert.equal(read.notes[0].body,a.body);
+  assert.doesNotMatch(JSON.stringify([list,hits,read,await activity(),actions]),/sentinel|Personal/);
+  assert.doesNotMatch(JSON.stringify(await activity()),/Alpha|first|second|third|Work|Beta/);
+  const before = JSON.stringify([actions,await activity(),[...files]]);
+  for (const name of ['create_note','edit_note','delete_note','set_permissions','toString'])
+    await assert.rejects(ask(name));
+  for (const id of ['..','/other.md','other.md','.note.md','note.txt','x/y','x\\y','%2e%2e',privateNote.id]) {
+    await assert.rejects(ask('read_note',{id}));
+    await assert.rejects(ask('list_notes',{path:id}));
+  }
+  share.mute();
+  await assert.rejects(ask('list_notes'));
+  assert.equal(JSON.stringify([actions,await activity(),[...files]]),before);
+});
+test('a move, changed disk copy, missing file or lock during an MCP request cannot return stale data', async () => {
+  share.reading = true;
+  const id = share.state.rows.find(r => r.id === a.id).token;
+  const read = () => answer(share,{name:'read_note',args:{id}});
+  const p = file(a);
+  files.set(p,'unapproved changes');
+  await assert.rejects(read());
+  files.delete(p);
+  await assert.rejects(read());
+  files.set(p,a.body+'\n');
+  store.update(a.id,{folder:'Personal'});
+  await assert.rejects(read());
+  store.update(a.id,{folder:'Work'});
+  await assert.rejects(answer(share,{name:'read_note',args:{id}},async () => share.revoke()));
+  assert.ok(!share.available());
+});

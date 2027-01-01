@@ -16,7 +16,6 @@ const BUILT_IN = {
   messagingSenderId: '441639763257',
   appId: '1:441639763257:web:bcca9efc91dd1e0ee73ce8',
 };
-const SERVER = 'npplus.server';
 const KEYS = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
 
 let fb = null;
@@ -234,21 +233,8 @@ async function sdk() {
   return fb;
 }
 
-// The built-in project changed in build 252. The same person gets a new uid there, which would look like someone else's
-// account and offer to remove this device's notes. Forget the old binding once, so they upload on the next sign-in.
-function moveServer() {
-  if (localStorage.getItem(SERVER) === BUILT_IN.projectId) return;
-  if (builtIn() && localStorage.getItem(OWNER)) {
-    localStorage.removeItem(OWNER);
-    localStorage.removeItem(REJOIN);
-    globalThis.indexedDB?.deleteDatabase?.('firestore/[DEFAULT]/natino-4a22a/main');
-  }
-  localStorage.setItem(SERVER, BUILT_IN.projectId);
-}
-
 export async function start() {
   stop();
-  moveServer();
   if (!enabled()) return report('off', 'Local only');
   if (!leader) return report('on', 'Syncing in another tab');
   const me = run;

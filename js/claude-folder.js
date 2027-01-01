@@ -2,13 +2,13 @@
 // Only a Maki-created row can bind a file to a note. No title/body matching.
 import * as store from './store.js';
 import * as idb from './idb.js';
+import * as log from './log.js';
 import * as vault from './crypto.js';
 import { safe, norm, out } from './mirror.js';
 import { adopt } from './match.js';
 import { listen } from './claude-read.js';
 import { merge } from './merge.js';
 
-export const ROOT = '/Users/mesure/Maki Claude';
 const KEY = 'claude-folder-v1';
 const context = () => vault.ctx('meta', KEY, 'record');
 const fail = message => { throw new Error(message); };
@@ -21,7 +21,7 @@ const fresh = n => ({
   path: safe(n.title).replace(/[^A-Za-z0-9 _-]/g, '_').slice(0, 70) + ' - ' + crypto.randomUUID() + '.md',
 });
 const folderOwner = () => JSON.stringify([localStorage.getItem('npplus.firebase'), localStorage.getItem('npplus.sync-owner')]);
-const native = (action, id, args = {}) => window.__TAURI__.core.invoke('claude_folder', { action, id, ...args });
+const native = (action, id, args = {}) => log.native('claude_folder', { action, id, ...args });
 const storage = {
   async read() {
     const item = await idb.getMeta(KEY);
@@ -76,6 +76,7 @@ export class ClaudeFolder {
   }
 
   pause(e) {
+    log.warn('claude folder', e);
     this.revoke();
     this.error = String(e?.message || e);
     this.notice();
@@ -271,7 +272,7 @@ export function bindClaude(ui) {
     if (!await ui.modal({
       title: 'Share only “' + folder + '”?',
       note: (vault.isEnabled() ? 'Encryption is on. These copies are readable until Maki locks. ' : 'These copies are readable files. ')
-        + 'Anyone with access to this Mac folder can read and edit them. Claude receives what it reads. Choose the empty folder at ' + ROOT + '.',
+        + 'Anyone with access to this Mac folder can read and edit them. Claude receives what it reads. Make an empty folder called “Maki Claude” in your home folder and choose it next.',
       ok: 'Choose folder',
     })) return;
     ui.commit();

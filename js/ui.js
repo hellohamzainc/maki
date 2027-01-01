@@ -1,3 +1,4 @@
+import * as log from './log.js';
 import * as remind from './remind.js';
 import * as store from './store.js';
 import { ICON, SHAPES, icon } from './icons.js';
@@ -421,7 +422,10 @@ function addWords(n) {
 }
 
 let toastTimer = 0;
+// The message on screen is often the only trace of a caught failure.
+const TROUBLE = /could ?n[o’']t|can ?n[o’']t|failed|error|damaged|wrong|refused|unavailable|incomplete/i;
 export function toast(msg, ms = 1800, act) {
+  if (TROUBLE.test(msg) && act?.label !== 'Open log') log.warn('shown', new Error(msg));
   el.toast.textContent = msg;
   if (act) {
     const b = el.toast.appendChild(document.createElement('button'));
@@ -2081,7 +2085,7 @@ function paintHome(rise) {
   const tier = t => t.inbox ? 0 : t.at >= today ? 1 : t.at >= cut ? 2 : 3, mineN = open.filter(t => t.inbox).length;
   const fresh = open.filter(t => tier(t) < 3).sort((a, b) => tier(a) - tier(b) || (tier(a) === 2 ? b.at - a.at : (a.at ?? 9e15) - (b.at ?? 9e15))), due = fresh.slice(0, 8);
   const more = fresh.length - due.length, older = open.length - fresh.length, pl = n => n === 1 ? '' : 's';
-  const notes = store.live().filter(n => !isTemplate(n) && !store.meta(n).todo && spaces.has(n) && !n.tags.includes('test-note'));
+  const notes = store.live().filter(n => !isTemplate(n) && !store.meta(n).todo && spaces.has(n));
   const recent = [...notes].sort((a, b) => b.updated - a.updated).slice(0, 6);
   const ago = notes.filter(n => { const c = new Date(created(n)); return created(n) < today - 20 * 864e5 && c.getDate() === now.getDate(); }).slice(0, 3);
   const { map, streak } = activity(), WEEKS = isMobile() ? 20 : Math.max(20, Math.min(38, Math.floor((Math.min(840, el.blank.clientWidth - 80) - 150) / 14))), start = new Date(dayStartAt(-(WEEKS - 1) * 7 - now.getDay()));
@@ -3406,7 +3410,7 @@ export function openTodos() {
   if (!isMobile()) $('td-new').focus();
 }
 
-const todoNotes = () => store.live().filter(n => !isTemplate(n) && spaces.has(n) && !store.meta(n).archived && !n.tags.includes('test-note'));
+const todoNotes = () => store.live().filter(n => !isTemplate(n) && spaces.has(n) && !store.meta(n).archived);
 const inboxNote = () => {
   const mine = store.live().filter(n => !isTemplate(n) && spaces.has(n)), n = mine.find(x => store.meta(x).todo) || mine.find(x => x.title === INBOX);
   if (n && !store.meta(n).todo && !isLocked(n.id)) queueMicrotask(() => store.notes.get(n.id) && !store.meta(store.notes.get(n.id)).todo && store.setMeta(n.id, { todo: true, archived: false }));
@@ -3927,7 +3931,7 @@ const goReminder = (id, line) => {
   openTaskLine(id, line);
 };
 const remindersApi = {
-  rows: () => dedupe(tasksIn(store.live().filter(n => n.body.includes('@remind') && !isTemplate(n) && !store.meta(n).archived && !n.tags.includes('test-note') && !(spaces.on() && spaces.of(n.folder)?.archive)), t => !t.done && t.at))
+  rows: () => dedupe(tasksIn(store.live().filter(n => n.body.includes('@remind') && !isTemplate(n) && !store.meta(n).archived && !(spaces.on() && spaces.of(n.folder)?.archive)), t => !t.done && t.at))
     .map(t => ({ ...t, space: spaceFor(t.n)?.name || '' })),
   small: () => isMobile(), calm: () => REDUCED.matches,
   read: text => { const t = text.trim() && todoText(text); return t ? atOf(t) : 0; },
@@ -5468,6 +5472,7 @@ function commands() {
     store.trashed().length && { ico: 'trash', label: 'Empty trash', sub: `${num(store.trashed().length)} notes, permanently`, run: () => onCommand('empty-trash') },
     { ico: 'down', label: 'Export all notes as Markdown', sub: 'A .zip of .md files in their folders', run: () => onCommand('export-md') },
     { ico: 'down', label: 'Export all notes as JSON', sub: 'One file Maki can import again', run: () => onCommand('export-all') },
+    { ico: 'list', label: 'Error log', sub: 'What went wrong, to copy or save', run: () => onCommand('log') },
     { ico: 'up', label: 'Import notes', sub: 'Markdown, text or JSON', run: () => onCommand('import') },
     { core: 1, ico: state.mode === 'live' ? 'source' : 'live', label: state.mode === 'live' ? 'Show Markdown source' : 'Switch to Live preview', sub: 'Editor mode', keys: kb('mode'), run: () => setMode(state.mode === 'live' ? 'source' : 'live') },
     n && { ico: 'live', label: state.reading ? 'Back to editing' : 'Reading view', sub: 'No caret or toolbar, links open with a click', keys: kb('reading'), run: () => toggleReading() },
@@ -5483,11 +5488,8 @@ function commands() {
       { ico: 'list', label: 'Smaller interface', sub: 'Ctrl −', run: () => onCommand('zoom-out') },
       { ico: 'list', label: 'Reset interface size', sub: 'Ctrl 0', run: () => onCommand('zoom-reset') },
     ] : [],
-    { ico: 'plus', label: 'Generate 100 test notes', sub: 'Into a “Test notes” folder, tagged #test-note', run: () => onCommand('seed-test') },
-    { ico: 'trash', label: 'Remove test notes', sub: 'Moves generated test notes to the trash', run: () => onCommand('clear-test') },
     { ico: 'sync', label: 'Settings — encryption & sync', sub: 'Passphrase, recovery codes, Firebase', run: () => onCommand('settings') },
-    { ico: 'sync', label: 'Check for updates', run: () => onCommand('update') },
-    ...DESKTOP ? [] : [{ ico: 'down', label: 'Refresh app files', sub: 'Downloads Maki again, notes stay', run: () => onCommand('update-fresh') }],
+    ...DESKTOP ? [] : [{ ico: 'sync', label: 'Check for updates', run: () => onCommand('update') }, { ico: 'down', label: 'Refresh app files', sub: 'Downloads Maki again, notes stay', run: () => onCommand('update-fresh') }],
     { ico: 'sync', label: 'Set up sync — walkthrough', sub: 'Firebase, step by step', run: () => onCommand('onboard') },
     vaultUnlocked() && { ico: 'lock', label: 'Lock now', sub: 'Clears decrypted notes from memory', run: () => onCommand('lock') },
     { core: 1, ico: 'gear', label: 'Settings', keys: kb('settings'), run: () => openSettings() },

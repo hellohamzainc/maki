@@ -1,3 +1,4 @@
+import * as log from './log.js';
 import { bindClaude } from './claude-folder.js';
 import * as session from './browser-session.js';
 import { allNotes, wipeLocal, wipeOld } from './idb.js';
@@ -109,7 +110,7 @@ async function download(name, text, type = 'text/markdown') {
     try {
       const bytes = text instanceof Blob ? new Uint8Array(await text.arrayBuffer()) : new TextEncoder().encode(text);
       const filename = name.replace(/[^a-zA-Z0-9._ -]/g, '_');
-      return await window.__TAURI__.core.invoke('export_document', bytes, { headers: { 'x-maki-name': filename } });
+      return await log.native('export_document', bytes, { headers: { 'x-maki-name': filename } });
     } catch (e) { ui.toast('Export failed. ' + (e?.message || e), 7000); return false; }
   }
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -172,7 +173,7 @@ const choose = opts => new Promise(res => {
 async function place(free, name, text, { body: ready, folder } = {}) {
   let { head, body } = ready ? { head: false, body: ready } : fileText(name, text);
   const whole = body.length <= files.MAX;
-  body = body.slice(0, files.MAX);
+  body = store.cut(body, files.MAX);
   const exact = free.file(name, text, body, folder || ''), note = exact || free.similar(body, folder || '');
   if (!note) return { note: store.create({ body, folder }), head, whole, kind: 'new', conflicts: 0 };
   free.drop(note);
@@ -203,7 +204,7 @@ async function reopen(id, f, text) {
 async function openFiles(list) {
   ui.commit();
   const free = pool(store.live());
-  let last = null, count = 0, linked = 0, merged = 0, clash = null;
+  let last = null, count = 0, linked = 0, merged = 0, clash = null, short = 0;
   for (const f of list) {
     const text = f instanceof File ? f.size <= 20e6 && await f.text() : f.text;
     if (!files.EXT.test(f.name) || typeof text !== 'string' || text.includes('\0')) continue;
@@ -213,6 +214,7 @@ async function openFiles(list) {
     const { note, head, whole, kind, conflicts } = id ? await reopen(id, f, clean) : await place(free, f.name.replace(/\.[^.]+$/, ''), clean);
     if (kind === 'merged') merged++;
     if (conflicts) clash = note.id;
+    if (!whole) short++;
     if ((f.path || f.handle) && whole) { files.link(note.id, f, head); linked++; }
     last = note;
     count++;
@@ -221,6 +223,7 @@ async function openFiles(list) {
   ui.refreshList();
   ui.openNote(last.id, { focus: true });
   const save = ui.keyText(ui.keymap().save || '');
+  if (short) return ui.toast(`${short === 1 ? 'A file is' : short + ' files are'} longer than 900,000 characters. Maki shows only part of it and will not write to it.`, 9000);
   if (clash) return ui.toast(`“${store.notes.get(clash).title}” is different here and in the file — pick a version in the note`, 8000, { label: 'Review', run: () => ui.reviewConflict(clash) });
   if (merged) return ui.toast(count === 1 ? `Opened “${last.title}” — the file’s changes joined the note you already had` : `Opened ${count} files — ${merged} joined ${merged === 1 ? 'a note' : 'notes'} you already had`, 5000);
   ui.toast(!linked ? (count === 1 ? `Opened “${last.title}” — it’s saved in Maki now` : `Opened ${count} files — saved in Maki`)
@@ -263,7 +266,7 @@ function fromObsidian(name, text) {
   body = fileText(name, body, true).body;
   if (tags.length) body = body.replace(/^([^\n]*)\n?/, (_, top) => `${top}\n\n${[...new Set(tags)].map(t => '#' + t.replace(/\s+/g, '-')).join(' ')}\n`);
   if (props) body = body.replace(/\s*$/, '') + '\n\n```yaml\n' + props + '\n```\n';
-  return body.slice(0, 900000);
+  return body;
 }
 
 async function beforeImport(n) {
@@ -289,6 +292,10 @@ function imported(msg, ids, snap, merged = [], clash = 0) {
 
 const tally = (merged, skipped) => (merged ? ` · ${merged} joined ${merged === 1 ? 'a note' : 'notes'} you already had` : '') + (skipped ? ` · ${skipped} already here` : '');
 
+// Anything an import leaves out is said, never dropped quietly.
+const troubles = (short, bad, lost = 0) => (short ? ` · ${short} too long, only the first 900,000 characters kept` : '')
+  + (bad ? ` · ${bad} file${bad === 1 ? '' : 's'} could not be read` : '') + (lost ? ` · ${lost} attachment${lost === 1 ? '' : 's'} damaged` : '');
+
 async function importObsidian() {
   const files = await choose({ webkitdirectory: true, multiple: true });
   const md = files.filter(f => /\.md$/i.test(f.name) && !f.webkitRelativePath.split('/').some(p => p.startsWith('.')));
@@ -296,16 +303,18 @@ async function importObsidian() {
   const snap = await beforeImport(md.length);
   ui.toast(`Importing ${md.length} notes…`, 60000);
   const free = pool(store.live()), ids = [], merged = [];
-  let skipped = 0, clash = 0;
+  let skipped = 0, clash = 0, short = 0, bad = 0;
   for (const f of md) {
-    const name = f.name.replace(/\.md$/i, ''), text = await f.text();
+    const name = f.name.replace(/\.md$/i, ''), text = await f.text().catch(() => null);
+    if (text === null) { bad++; continue; }
     const got = await place(free, name, text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), { body: fromObsidian(name, text), folder: store.folderOf(f.webkitRelativePath.split('/').slice(1, -1).join('/')) });
     if (got.kind === 'new') ids.push(got.note.id);
     else if (got.kind === 'merged') merged.push({ ...got, text: got.note.body });
     else skipped++;
     if (got.conflicts) clash++;
+    if (!got.whole) short++;
   }
-  imported(`Imported ${ids.length} note${ids.length === 1 ? '' : 's'} from Obsidian${tally(merged.length, skipped)}`, ids, snap, merged, clash);
+  imported(`Imported ${ids.length} note${ids.length === 1 ? '' : 's'} from Obsidian${tally(merged.length, skipped)}${troubles(short, bad)}`, ids, snap, merged, clash);
 }
 
 function importFiles() {
@@ -317,19 +326,22 @@ function importFiles() {
     if (!input.files.length) return;
     const snap = await beforeImport(input.files.length);
     const ids = [], merged = [], free = pool(store.live()), have = new Set(store.live().map(n => n.body));
-    let skipped = 0, files = 0, clash = 0;
+    let skipped = 0, files = 0, clash = 0, short = 0, bad = 0, lost = 0;
     for (const file of input.files) {
       const json = file.name.endsWith('.json');
-      if (file.size > (json ? 5e8 : 20e6)) { ui.toast('Too large: ' + file.name); continue; }
-      const text = await file.text();
+      if (file.size > (json ? 5e8 : 20e6)) { bad++; continue; }
+      const text = await file.text().catch(() => null);
+      if (text === null) { bad++; continue; }
       if (json) {
         let rows;
-        try { rows = JSON.parse(text); } catch { ui.toast('Bad JSON in ' + file.name); continue; }
+        try { rows = JSON.parse(text); } catch { bad++; continue; }
+        const list = Array.isArray(rows) ? rows : rows?.notes;
+        if (!Array.isArray(list)) { bad++; continue; }
         for (const [aid, a] of Object.entries(rows?.attachments && typeof rows.attachments === 'object' ? rows.attachments : {})) {
           if (typeof a?.data !== 'string') continue;
-          try { if (await attach.restore(aid, new Blob([Uint8Array.from(atob(a.data), c => c.charCodeAt(0))]), a.name)) files++; } catch {}
+          try { if (await attach.restore(aid, new Blob([Uint8Array.from(atob(a.data), c => c.charCodeAt(0))]), a.name)) files++; } catch { lost++; }
         }
-        for (const r of Array.isArray(rows) ? rows : rows?.notes || []) {
+        for (const r of list) {
           const note = store.clean({ ...r, id: store.uid(), updated: Math.min(+r?.updated > 0 ? +r.updated : Date.now(), Date.now()) });
           if (!note || note.deleted) continue;
           if (have.has(note.body)) { skipped++; continue; }
@@ -343,9 +355,10 @@ function importFiles() {
         else if (got.kind === 'merged') merged.push({ ...got, text: got.note.body });
         else skipped++;
         if (got.conflicts) clash++;
+        if (!got.whole) short++;
       }
     }
-    imported(`Imported ${ids.length} note${ids.length === 1 ? '' : 's'}${files ? ` · ${files} attachment${files === 1 ? '' : 's'}` : ''}${tally(merged.length, skipped)}`, ids, snap, merged, clash);
+    imported(`Imported ${ids.length} note${ids.length === 1 ? '' : 's'}${files ? ` · ${files} attachment${files === 1 ? '' : 's'}` : ''}${tally(merged.length, skipped)}${troubles(short, bad, lost)}`, ids, snap, merged, clash);
   };
   input.click();
 }
@@ -395,6 +408,7 @@ async function mergeCopies() {
 }
 
 async function handle(cmd, id) {
+  log.crumb('command ' + cmd);
   const active = store.notes.get(id || ui.state.active);
   switch (cmd) {
     case 'new': {
@@ -529,6 +543,8 @@ async function handle(cmd, id) {
       ui.openSettings('backups');
       break;
     case 'export-md': {
+      // A plain ZIP counts its files in 16 bits.
+      if (store.live().length > 65535) { ui.toast('Too many notes for one ZIP. Export them as JSON instead.', 6000); break; }
       if (!(await confirmExport())) break;
       const taken = new Set();
       if (!await download('maki-notes.zip', zip(store.live().map(n => {
@@ -562,6 +578,30 @@ async function handle(cmd, id) {
     case 'lock':
       await lockNow();
       break;
+    case 'log': {
+      const box = $('log-view');
+      ui.openSettings('about');
+      box.hidden = false;
+      box.textContent = await log.report();
+      box.scrollIntoView({ block: 'nearest' });
+      break;
+    }
+    case 'log-copy':
+      try { await navigator.clipboard.writeText(await log.report()); ui.toast('Error log copied'); }
+      catch { ui.toast('Could not copy. Use Save instead.', 5000); }
+      break;
+    case 'log-save':
+      await download(`maki-log-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.txt`, await log.report(), 'text/plain');
+      break;
+    case 'log-show':
+      await log.native('log_show').catch(e => ui.toast('Could not open the log folder. ' + (e?.message || e), 6000));
+      break;
+    case 'log-clear':
+      if (!await ui.modal({ title: 'Clear the error log?', note: 'Your notes are not touched.', ok: 'Clear', danger: true })) break;
+      await log.clear();
+      $('log-view').hidden = true;
+      ui.toast('Error log cleared');
+      break;
     case 'import':
       importFiles();
       break;
@@ -574,13 +614,10 @@ async function handle(cmd, id) {
       obToasted();
       break;
     case 'update':
-      desktop.on ? ui.toast('This app doesn’t update itself yet. Install a new build.') : update.update();
+      if (!desktop.on) update.update();
       break;
     case 'update-fresh':
       if (!desktop.on) update.update(true);
-      break;
-    case 'seed-test':
-      seedTest(100);
       break;
     case 'sync-now': {
       const run = sync.now();
@@ -647,14 +684,6 @@ async function handle(cmd, id) {
     case 'zoom-in': case 'zoom-out': case 'zoom-reset':
       desktop.zoom(cmd === 'zoom-in' ? 1 : cmd === 'zoom-out' ? -1 : 0);
       break;
-    case 'clear-test': {
-      const ids = store.live().filter(isTest).map(n => n.id);
-      if (!ids.length) { ui.toast('No test notes to remove'); break; }
-      ids.forEach(i => { store.remove(i); ui.closeTab(i); });
-      ui.refreshList();
-      trashed(`Moved ${ids.length.toLocaleString()} test note${ids.length === 1 ? '' : 's'} to the trash`, ids);
-      break;
-    }
   }
 }
 
@@ -694,68 +723,6 @@ const trashed = (msg, id) => {
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey && !ui.state.reading && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable && undoDelete()) e.preventDefault();
 });
-
-
-const WORDS = ('aurora balance canyon drift ember fathom glimmer harbor ignite jasper kindle lantern marrow nebula '
-  + 'orchid pivot quarry ripple summit tangent umbra vessel window xenon yonder zephyr cascade lattice pendulum '
-  + 'quotient resonance threshold undertow vantage wavelength anchor bramble cipher dossier entropy filament '
-  + 'granite horizon isthmus junction keystone lucid mosaic nocturne obelisk parallax quiver reverie sextant '
-  + 'trellis upshot velvet whetstone archive bandwidth circuit dataset endpoint fragment gateway heuristic '
-  + 'iterator kernel latency manifest namespace operand payload queue registry schema token upstream vector').split(' ');
-const TOPICS = ['Research', 'Meeting', 'Draft', 'Journal', 'Spec', 'Recipe', 'Review', 'Roadmap', 'Retro', 'Reading',
-  'Interview', 'Experiment', 'Backlog', 'Field notes', 'Postmortem', 'Brainstorm', 'Checklist', 'Summary'];
-const TAGS = ['ideas', 'work', 'research', 'personal', 'archive', 'draft', 'reading', 'todo', 'meeting', 'design',
-  'code', 'health', 'travel', 'finance', 'reference'];
-
-const pick = a => a[Math.floor(Math.random() * a.length)];
-const rint = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
-const words = n => Array.from({ length: n }, () => pick(WORDS)).join(' ');
-const sentence = () => {
-  const t = words(rint(6, 16));
-  return t[0].toUpperCase() + t.slice(1) + pick(['.', '.', '.', '?', '!']);
-};
-const para = () => Array.from({ length: rint(3, 7) }, sentence).join(' ');
-
-function testNote(i) {
-  const title = pick(TOPICS) + ' ' + i + ': ' + words(rint(2, 4));
-  const out = ['# ' + title, '', Array.from(new Set([pick(TAGS), pick(TAGS)])).map(t => '#' + t).join(' '), '', para(), ''];
-  for (let s = 0; s < rint(3, 6); s++) {
-    out.push('## ' + words(rint(2, 4)), '');
-    out.push(para(), '');
-    const kind = rint(0, 3);
-    if (kind === 0) {
-      for (let k = 0; k < rint(3, 6); k++) out.push('- ' + sentence());
-      out.push('');
-    } else if (kind === 1) {
-      for (let k = 0; k < rint(3, 5); k++) out.push('- [' + (Math.random() < 0.4 ? 'x' : ' ') + '] ' + sentence());
-      out.push('');
-    } else if (kind === 2) {
-      out.push('> ' + sentence(), '');
-      out.push(para(), '');
-    } else {
-      out.push('| ' + words(1) + ' | ' + words(1) + ' |', '|:--|:--|');
-      for (let k = 0; k < rint(2, 4); k++) out.push('| ' + words(2) + ' | ' + words(2) + ' |');
-      out.push('');
-    }
-    if (Math.random() < 0.4) out.push('See [[' + pick(TOPICS) + ' ' + rint(1, 100) + ']] for context.', '');
-    if (Math.random() < 0.25) out.push('Key terms: **' + words(2) + '**, *' + words(2) + '*, `' + words(1) + '`.', '');
-  }
-  return out.join('\n').replace('\n\n', '\n\n#test-note ');
-}
-
-const TEST_FOLDER = 'Test notes';
-const isTest = n => n.folder === TEST_FOLDER && n.tags.includes('test-note');
-
-function seedTest(count) {
-  const now = Date.now();
-  for (let i = 1; i <= count; i++) {
-    const updated = now - rint(0, 90 * 86400) * 1000;
-    store.create({ body: testNote(i), folder: TEST_FOLDER, updated, created: updated - rint(0, 120 * 86400) * 1000, pinned: Math.random() < 0.05 });
-  }
-  ui.refreshList();
-  ui.toast(`Added ${count} test notes to the “${TEST_FOLDER}” folder`, 5000, { label: 'Remove them', run: () => handle('clear-test') });
-}
-
 
 function askPass({ title, note = '', confirm = false, okLabel = 'OK' }) {
   return new Promise(resolve => {
@@ -2116,7 +2083,10 @@ async function drainShared() {
     const parts = [it.title, it.text, it.url].map(x => String(x || '').trim()).filter((x, i, a) => x && !a.slice(0, i).some(y => y.includes(x)));
     if (parts.length) items.push(parts.join('\n\n'));
   }
-  if (items.length) ui.openCapture(items.join('\n\n').slice(0, 200000));
+  const text = items.join('\n\n');
+  if (!text) return;
+  ui.openCapture(store.cut(text, 200000));
+  if (text.length > 200000) ui.toast('The shared text was too long. Only the first 200,000 characters are here.', 8000);
 }
 
 (async function boot() {
@@ -2133,6 +2103,19 @@ async function drainShared() {
       return;
     }
   }
+  log.setContext(() => {
+    const s = sync.info(), n = store.notes.get(ui.state.active);
+    return { window: ui.SOLO ? 'note' : 'main', notes: store.notes.size, noteLength: n?.body.length ?? 0, mode: ui.state.mode, encrypted: vault.isEnabled(), unlocked: vault.isUnlocked(),
+      sync: s.enabled ? s.signedIn ? 'signed in' : 'signed out' : 'off', waiting: s.pending || 0, ownServer: !sync.builtIn(), lastSync: s.at ? new Date(s.at).toISOString() : 'never' };
+  });
+  let told = 0;
+  log.setAlarm(() => {
+    if (Date.now() - told < 600000) return;
+    told = Date.now();
+    setTimeout(() => ui.toast('Something went wrong. Your notes are safe, and the details are in the error log.', 9000, { label: 'Open log', run: () => handle('log') }), 600);
+  });
+  $('log-show').hidden = !desktop.on;
+  if (!ui.SOLO) desktop.listenForQuit();
   store.prefetch();
   ui.loadUI();
   ui.setCommandHandler(handle);
@@ -2170,6 +2153,7 @@ async function drainShared() {
   const save = () => { if (!session.cleaning()) { ui.commit(); ui.saveSpot(); store.flush(); } };
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => document.hidden && save());
+  store.on((type, e) => type === 'save-failed' && log.error('save', e));
   store.on(type => type === 'save-failed'
     && ui.toast('Could not write to this device’s storage — your edits are held in a local backup. Export your notes to be safe.', 8000));
   store.on((type, p) => {
@@ -2260,7 +2244,7 @@ async function drainShared() {
   } catch {}
   if (desktop.on) navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
   else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').catch(e => log.warn('offline copy', e));
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data?.type === 'updated') update.downloaded();
       if (e.data?.type === 'open-note' && store.notes.get(e.data.id)) ui.openNote(e.data.id);

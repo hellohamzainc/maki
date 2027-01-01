@@ -3,6 +3,7 @@
 import * as store from './store.js';
 import * as idb from './idb.js';
 import { norm } from './mirror.js';
+import * as log from './log.js';
 
 const LOG = 'claude-activity-v1';
 const deny = () => { throw new Error('Read unavailable'); };
@@ -108,10 +109,12 @@ export function listen(share, el, ui, paint) {
     try {
       const packet = await share.io('receive', id);
       if (!packet || epoch !== share.epoch || !share.reading) return;
-      const result = await share.serial(() => answer(share, packet.request)).catch(() => null);
+      const result = await share.serial(() => answer(share, packet.request)).catch(e => (log.warn('claude read', e), null));
       if (epoch !== share.epoch || !share.reading || !share.available()) return;
-      await share.io('reply', id, { path: packet.key, text: JSON.stringify(result) });
-    } catch {
+      // The asker may have given up by now. That is no reason to stop reading for the next one.
+      await share.io('reply', id, { path: packet.key, text: JSON.stringify(result) }).catch(() => {});
+    } catch (e) {
+      log.error('claude read', e);
       share.mute();
       paint('Claude reading stopped. Check the connection and try again.');
     } finally { pending = false; }

@@ -1,3 +1,4 @@
+import { native } from './log.js';
 import * as idb from './idb.js';
 import * as store from './store.js';
 
@@ -32,7 +33,7 @@ export async function linked(f) {
 export const canPick = () => !!(T || window.showOpenFilePicker);
 
 export async function pick() {
-  if (T) return T.core.invoke('pick_files');
+  if (T) return native('pick_files');
   try {
     const hs = await showOpenFilePicker({ multiple: true, types: [{ description: 'Text and Markdown', accept: { 'text/plain': ['.txt', '.md', '.markdown', '.mdown'] } }] });
     return fromHandles(hs);
@@ -63,7 +64,7 @@ export function link(id, { name, path, handle, text, stamp }, head) {
 export function unlink(id) {
   const path = links[id]?.path;
   if (T && path && !Object.entries(links).some(([k, l]) => k !== id && l.path === path))
-    T.core.invoke('forget_file', { path }).catch(() => {});
+    native('forget_file', { path }).catch(() => {});
   delete links[id];
   persist();
 }
@@ -81,7 +82,7 @@ export async function save(id, force) {
   const lk = links[id];
   const text = outText(id);
   const expect = force ? null : lk.stamp || null;
-  if (lk.path) lk.stamp = await T.core.invoke('save_file', { path: lk.path, text, expect });
+  if (lk.path) lk.stamp = await native('save_file', { path: lk.path, text, expect });
   else {
     if ((await lk.handle.queryPermission({ mode: 'readwrite' })) !== 'granted'
       && (await lk.handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('Permission to write the file was not given.');

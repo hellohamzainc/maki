@@ -157,7 +157,8 @@ export function inline(src, noUrl = false) {
 }
 
 const PLAIN = /^(|te?xt|md|markdown|plain)$/i;
-const TOK = /(\/\/.*|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|(?<=^|\s)#\s.*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(?:const|let|var|function|return|if|else|elif|for|while|do|of|in|new|class|extends|import|export|from|default|async|await|try|catch|finally|throw|typeof|instanceof|switch|case|break|continue|def|lambda|None|True|False|true|false|null|undefined|this|self|fn|pub|impl|struct|enum|use|mut|type|interface)\b/gm;
+// The string lengths are capped: unclosed quotes made each one scan to the end of the block.
+const TOK = /(\/\/.*|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|(?<=^|\s)#\s.*)|("(?:\\.|[^"\\\n]){0,1000}"|'(?:\\.|[^'\\\n]){0,1000}'|`(?:\\.|[^`\\]){0,1000}`)|\b(?:const|let|var|function|return|if|else|elif|for|while|do|of|in|new|class|extends|import|export|from|default|async|await|try|catch|finally|throw|typeof|instanceof|switch|case|break|continue|def|lambda|None|True|False|true|false|null|undefined|this|self|fn|pub|impl|struct|enum|use|mut|type|interface)\b/gm;
 const hl = code => {
   let out = '', last = 0;
   for (const m of code.matchAll(TOK)) {
@@ -193,7 +194,7 @@ function renderList(lines, start) {
     if (info.indent < base) break;
     if (info.indent > base) {
       const [sub, next] = renderList(lines, i);
-      html = html.replace(/<\/li>$/, sub + '</li>');
+      html = html.slice(0, -5) + sub + '</li>';
       i = next;
       continue;
     }

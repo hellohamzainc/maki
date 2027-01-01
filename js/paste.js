@@ -25,7 +25,7 @@ function inline(node) {
     if (tag === 'br') { out += '\n'; continue; }
     if (tag === 'img') { const src = n.getAttribute('src') || ''; if (/^https:\/\//i.test(src)) out += `![${esc(n.getAttribute('alt') || '')}](${src})`; continue; }
     const inner = inline(n);
-    const wrap = m => { const t = inner.trim(); return t ? inner.replace(t, m + t + m) : inner; };
+    const wrap = m => { const t = inner.trim(); return t ? inner.replace(t, () => m + t + m) : inner; };
     if (tag === 'b' || tag === 'strong' || /font-weight:\s*(bold|[6-9]00)/.test(st)) out += /font-weight:\s*normal/.test(st) ? inner : wrap('**');
     else if (tag === 'i' || tag === 'em' || /font-style:\s*italic/.test(st)) out += wrap('*');
     else if (tag === 's' || tag === 'del' || tag === 'strike') out += wrap('~~');

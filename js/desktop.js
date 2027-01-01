@@ -1,3 +1,4 @@
+import { native, closing, error } from './log.js';
 import * as store from './store.js';
 import * as ui from './ui.js';
 
@@ -11,7 +12,11 @@ const prefs = () => { try { return { tray: true, ...JSON.parse(localStorage.getI
 const setPref = (k, v) => { try { localStorage.setItem(PREF, JSON.stringify({ ...prefs(), [k]: v })); } catch {} };
 const save = async () => { ui.commit(); ui.saveSpot(); await store.flush(); };
 
-export const openNoteWindow = id => T.core.invoke('open_note_window', { id }).catch(e => ui.toast('Could not open a window: ' + (e?.message || e), 5000));
+export const openNoteWindow = id => native('open_note_window', { id }).catch(e => ui.toast('Could not open a window: ' + (e?.message || e), 5000));
+
+const leave = () => { closing(); return native('quit_app'); };
+// Before the welcome and lock screens, where nothing is open yet. bind() runs only after them.
+export const listenForQuit = () => T?.event.listen('maki-quit', () => quit ? quit() : leave());
 
 export function bind({ onNew, onFiles, solo, beforeQuit }) {
   if (!T) return;
@@ -36,14 +41,13 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
     await w.hide();
   });
   quit = async () => {
-    await save();
-    await beforeQuit?.();
-    if (pending) try { return await install(pending); } catch (e) { console.error(e); }
-    T.core.invoke('quit_app');
+    // Whatever goes wrong here is logged, and the app still closes.
+    try { await save(); } catch (e) { error('quit, saving', e); }
+    try { await beforeQuit?.(); } catch (e) { error('quit, cleaning up', e); }
+    leave();
   };
-  T.event.listen('maki-quit', () => quit());
   T.event.listen('maki-new', () => onNew());
-  const take = () => T.core.invoke('take_opened').then(list => list?.length && onFiles(list), () => {});
+  const take = () => native('take_opened').then(list => list?.length && onFiles(list), () => {});
   T.event.listen('maki-opened', take);
   take();
   let trayAt = 0, trayWas = '';
@@ -51,7 +55,7 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
     clearTimeout(trayAt);
     trayAt = setTimeout(() => {
       const notes = ui.recentNotes().map(n => [n.id, n.title]), j = JSON.stringify(notes);
-      if (j !== trayWas) T.core.invoke('set_tray_recent', { notes }).then(() => (trayWas = j), () => {});
+      if (j !== trayWas) native('set_tray_recent', { notes }).then(() => (trayWas = j), () => {});
     }, 400);
   };
   ui.setRecentHook(tray);
@@ -72,7 +76,7 @@ export function bind({ onNew, onFiles, solo, beforeQuit }) {
   $('desk-quick-edit').onclick = () => ui.openSettings('shortcuts');
   $('desk-default-set').onclick = async () => {
     try {
-      await T.core.invoke('set_default_apps');
+      await native('set_default_apps');
       ui.toast(mac ? '.md and .txt files now open in Maki' : 'Pick Maki, then “Always” — once for .md, once for .txt', 6000);
     } catch (e) { ui.toast('Could not make Maki the default: ' + (e?.message || e), 6000); }
     paintDefaults();
@@ -119,7 +123,7 @@ function paintZoom() {
 }
 
 async function paintDefaults() {
-  const list = await T.core.invoke('default_apps').catch(() => []);
+  const list = await native('default_apps').catch(() => []);
   const note = $('desk-default'), btn = $('desk-default-set');
   if (!list.length) { btn.textContent = 'Choose…'; return; }
   const ours = list.every(d => d.ours);
@@ -138,11 +142,11 @@ async function paint() {
 function registerQuick() {
   const combo = ui.validCombo('quick', ui.keymap().quick) ? ui.keymap().quick : '';
   $('desk-quick').textContent = combo ? `Press ${combo} anywhere to jot a note, even with Maki in the tray.` : 'No shortcut set.';
-  T.core.invoke('set_quick_shortcut', { accelerator: combo || null })
+  native('set_quick_shortcut', { accelerator: combo || null })
     .catch(() => ui.toast(`${combo} is taken by another app — pick another in Settings › Shortcuts`, 6000));
 }
 
-export const allowAuthHost = host => T && host ? T.core.invoke('set_auth_host', { host }).catch(e => console.error(e)) : Promise.resolve();
+export const allowAuthHost = host => T && host ? native('set_auth_host', { host }).catch(e => console.error(e)) : Promise.resolve();
 
 export function googleToken(config) {
   return new Promise((resolve, reject) => {
@@ -153,14 +157,14 @@ export function googleToken(config) {
       done();
       payload?.idToken ? resolve(payload.idToken) : reject(new Error(payload?.error || 'Sign-in failed.'));
     }).then(u => (off = u));
-    allowAuthHost(config?.authDomain).then(() => T.core.invoke('auth_start', { config })).then(url => {
+    allowAuthHost(config?.authDomain).then(() => native('auth_start', { config })).then(url => {
       $('auth-url').value = $('auth-open').href = url;
       box.hidden = false;
     }, e => { done(); reject(new Error(String(e))); });
     $('auth-copy').onclick = () => navigator.clipboard.writeText($('auth-url').value)
       .then(() => ui.toast('Link copied — paste it into any browser'), () => $('auth-url').select());
     $('auth-cancel').onclick = () => {
-      T.core.invoke('auth_cancel');
+      native('auth_cancel');
       done();
       reject(Object.assign(new Error('Sign-in cancelled.'), { code: 'auth/cancelled-popup-request' }));
     };
@@ -171,5 +175,5 @@ let shown = false;
 export function ready() {
   if (!T || shown || T.window.getCurrentWindow().label !== 'main') return;
   shown = true;
-  T.core.invoke('app_ready').catch(() => {});
+  native('app_ready').catch(() => {});
 }
